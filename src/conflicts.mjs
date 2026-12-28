@@ -6,7 +6,7 @@ export function findConflicts(config, previous, targets) {
   const conflicts = new Map();
   const temporary = [RECORD_FILE, ...targets].map(temporaryFile);
 
-  for (const folder of new Set([...targets, ...temporary].flatMap(foldersAbove))) {
+  for (const folder of new Set([RECORD_FILE, ...targets].flatMap(foldersAbove))) {
     if (look(config, folder) && !leadsToFolder(config, folder)) {
       conflicts.set(folder, 'a folder is needed here');
     } else if (becameLink(config, previous, folder)) {

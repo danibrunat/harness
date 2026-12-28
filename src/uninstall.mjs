@@ -6,8 +6,7 @@ import {
   leftoverFiles,
   readRecord,
   RECORD_FILE,
-  removeTemporaryFolder,
-  TEMPORARY_FOLDER,
+  temporaryFile,
   writeRecord,
 } from './record.mjs';
 
@@ -30,11 +29,7 @@ export function planUninstall(config) {
   if (record) steps.push(['remove', RECORD_FILE]);
 
   const directories = record?.directories ?? foldersWithoutRecord(config);
-  const emptied = foldersLeftEmpty(
-    config,
-    [...directories, TEMPORARY_FOLDER],
-    [...removals, ...leftovers, RECORD_FILE],
-  );
+  const emptied = foldersLeftEmpty(config, directories, [...removals, ...leftovers, RECORD_FILE]);
   steps.push(...leftovers.map((target) => ['remove', target]));
   steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
   return { record, steps, leftovers, removals, emptied };
@@ -42,14 +37,15 @@ export function planUninstall(config) {
 
 export function applyUninstall(config, { record, leftovers, removals, emptied }) {
   removeFiles(config, leftovers);
-  if (record) writeRecord(config, { ...record, state: 'uninstalling' });
+  // This write only lets status tell an interruption, so a file of the person in its way wins.
+  if (record && !look(config, temporaryFile(RECORD_FILE))) {
+    writeRecord(config, { ...record, state: 'uninstalling' });
+  }
   removeFiles(config, removals);
   // The record goes after the files and the folders that it lists, so an interrupted run can be
   // repeated. Its own folder goes last, and `foldersWithoutRecord` recognizes it.
   const last = [HARNESS_FOLDER, '.'];
-  const inner = emptied.filter((folder) => ![TEMPORARY_FOLDER, ...last].includes(folder));
-  removeFolders(config, inner);
-  removeTemporaryFolder(config);
+  removeFolders(config, emptied.filter((folder) => !last.includes(folder)));
   if (record) removeFiles(config, [RECORD_FILE]);
   removeFolders(config, emptied.filter((folder) => last.includes(folder)));
 }

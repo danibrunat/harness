@@ -47,7 +47,11 @@ test('installing puts the command where Claude Code reads it, and keeps a record
     ),
   );
   assert.deepEqual(record.directories, ['.', 'harness', 'skills', 'skills/ruta']);
-  assert.ok(!('harness/tmp' in installed), 'no temporary files are left');
+  assert.deepEqual(
+    Object.keys(installed).filter((name) => name.startsWith('harness')),
+    ['harness', 'harness/install.json'],
+    'no temporary files are left',
+  );
 });
 
 test('files that a system or an editor leaves in the clone are not installed', (t) => {

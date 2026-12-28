@@ -9,10 +9,8 @@ import {
   leftoverFiles,
   readRecord,
   RECORD_FILE,
-  removeTemporaryFolder,
   replaceFile,
   SCHEMA,
-  TEMPORARY_FOLDER,
   writeRecord,
 } from './record.mjs';
 
@@ -71,7 +69,7 @@ export function planInstall(config) {
   const leftovers = leftoverFiles(config, previous);
   const emptied = foldersLeftEmpty(
     config,
-    [TEMPORARY_FOLDER, ...directories.filter((folder) => !needed.has(folder))],
+    directories.filter((folder) => !needed.has(folder)),
     [...leftovers, ...removals],
   );
   steps.push(...created.map((folder) => ['create', `${folder}/`]));
@@ -96,7 +94,7 @@ export function planInstall(config) {
     leftovers,
     writes,
     removals,
-    emptied: emptied.filter((folder) => folder !== TEMPORARY_FOLDER),
+    emptied,
     record,
     installing: { ...record, state: 'installing', files: during, directories },
   };
@@ -111,5 +109,4 @@ export function applyInstall(config, plan) {
   removeFiles(config, plan.removals);
   removeFolders(config, plan.emptied);
   writeRecord(config, plan.record);
-  removeTemporaryFolder(config);
 }

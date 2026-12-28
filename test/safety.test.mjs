@@ -50,7 +50,6 @@ for (const place of [
   '.claude/skills',
   '.claude/skills/ruta',
   '.claude/harness',
-  '.claude/harness/tmp',
 ]) {
   test(`a file where a folder is needed is a conflict: ${place}`, (t) => {
     const clone = temporaryClone(t);
@@ -409,6 +408,14 @@ function assertStatusTellsInterruption(clone, home) {
   assert.match(status.stdout, /interrupted/);
 }
 
+/** Only an empty configuration folder may be left, and then nothing says who created it. */
+function isBarelyStarted(home, before) {
+  const left = snapshot(home);
+  if (left['.claude/harness']) return false;
+  assert.deepEqual(left, { '.claude': '<folder>', ...before });
+  return true;
+}
+
 const homes = {
   'a new home': () => {},
   'a home with other files': (home) => {
@@ -425,6 +432,7 @@ for (const [name, prepare] of Object.entries(homes)) {
     run(clone, clean, ['install']);
 
     interruptEverywhere(t, clone, prepare, 'install', (home) => {
+      if (isBarelyStarted(home, before)) return;
       assertStatusTellsInterruption(clone, home);
       previewThenRun(clone, home, 'install');
       assert.deepEqual(snapshot(home), snapshot(clean));
@@ -439,6 +447,7 @@ for (const [name, prepare] of Object.entries(homes)) {
     prepare(untouched);
 
     interruptEverywhere(t, clone, prepare, 'install', (home) => {
+      if (isBarelyStarted(home, snapshot(untouched))) return;
       previewThenRun(clone, home, 'uninstall');
       assert.deepEqual(snapshot(home), snapshot(untouched));
     });
@@ -512,21 +521,44 @@ test('after an interrupted update, the same, a newer, or the older version repai
   }
 });
 
-test('a file of the person in the temporary folder is never replaced or removed', (t) => {
-  const clone = temporaryClone(t);
-  const home = temporaryFolder(t, 'home');
-  write(home, '.claude/harness/tmp/SKILL.md', 'Mine');
-  assert.match(assertStops(clone, home, ['install']), /harness\/tmp\/SKILL\.md/);
+/** The files that a run writes first and renames into place when they are complete. */
+const TEMPORARY = [`${RECORD}.harness-tmp`, `${RUTA}/SKILL.md.harness-tmp`];
 
-  fs.renameSync(
-    path.join(home, '.claude/harness/tmp/SKILL.md'),
-    path.join(home, '.claude/harness/tmp/notes.md'),
-  );
-  const before = snapshot(home);
-  previewThenRun(clone, home, 'install');
-  previewThenRun(clone, home, 'uninstall');
-  assert.deepEqual(snapshot(home), before);
+test('an interrupted run leaves its temporary files only beside their targets', (t) => {
+  const clone = release(t, '1.0.0', {});
+  const left = new Set();
+
+  interruptEverywhere(t, clone, homes['a new home'], 'install', (home) => {
+    for (const [name, content] of Object.entries(snapshot(home))) {
+      if (content !== '<folder>') left.add(name);
+    }
+  });
+
+  assert.deepEqual([...left].sort(), [RECORD, `${RUTA}/SKILL.md`, ...TEMPORARY].sort());
 });
+
+for (const target of TEMPORARY) {
+  test(`a file of the person with the name of a temporary file is safe: ${target}`, (t) => {
+    const clone = temporaryClone(t);
+    const home = temporaryFolder(t, 'home');
+    write(home, target, 'Mine');
+    const before = snapshot(home);
+    const shown = target.replace('.claude/', '');
+
+    assert.ok(assertStops(clone, home, ['install']).includes(shown));
+    assert.doesNotMatch(run(clone, home, ['status']).stdout, /interrupted/);
+    assert.match(run(clone, home, ['uninstall']).stdout, /not installed/);
+    assert.deepEqual(snapshot(home), before);
+
+    // The same after an installation is complete.
+    fs.rmSync(path.join(home, '.claude'), { recursive: true });
+    run(clone, home, ['install']);
+    write(home, target, 'Mine');
+    assert.ok(assertStops(clone, home, ['install']).includes(shown));
+    previewThenRun(clone, home, 'uninstall');
+    assert.deepEqual(snapshot(home), before);
+  });
+}
 
 /** A link to a folder. A junction needs no administrator rights on Windows. */
 const link = (folder, place) => fs.symlinkSync(folder, place, 'junction');
@@ -570,6 +602,24 @@ test('files behind a link that replaced an installed folder are not ours', (t) =
   assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
   assert.deepEqual(snapshot(path.join(home, 'my-copy')), copy);
   assert.equal(snapshot(home)[RUTA], '<link>');
+});
+
+test('a temporary file behind a link that replaced an installed folder is not ours', (t) => {
+  const clone = release(t, '1.0.0', {});
+  let found = 0;
+
+  interruptEverywhere(t, clone, homes['a new home'], 'install', (home) => {
+    if (!snapshot(home)[`${RUTA}/SKILL.md.harness-tmp`]) return;
+    found += 1;
+    fs.renameSync(path.join(home, RUTA), path.join(home, 'my-copy'));
+    link(path.join(home, 'my-copy'), path.join(home, RUTA));
+    const copy = snapshot(path.join(home, 'my-copy'));
+
+    assertStops(clone, home, ['install']);
+    previewThenRun(clone, home, 'uninstall');
+    assert.deepEqual(snapshot(path.join(home, 'my-copy')), copy);
+  });
+  assert.ok(found > 0);
 });
 
 test('an unexpected file system error is a readable message', (t) => {

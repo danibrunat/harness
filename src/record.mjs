@@ -1,11 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { foldersAbove, foldersLeftEmpty, look, removeFolders } from './files.mjs';
+import { foldersAbove, foldersLeftEmpty, look } from './files.mjs';
 
 export const HARNESS_FOLDER = 'harness';
 export const RECORD_FILE = `${HARNESS_FOLDER}/install.json`;
-export const TEMPORARY_FOLDER = `${HARNESS_FOLDER}/tmp`;
 
 export const SCHEMA = 1;
 const STATES = ['installing', 'uninstalling', 'complete'];
@@ -91,9 +90,12 @@ export function isOurs(config, record, target, found) {
   return (
     found.kind === 'file' &&
     [entry?.installed, entry?.pending].includes(found.hash) &&
-    !foldersAbove(target).some((folder) => becameLink(config, record, folder))
+    !isBehindNewLink(config, record, target)
   );
 }
+
+const isBehindNewLink = (config, record, target) =>
+  foldersAbove(target).some((folder) => becameLink(config, record, folder));
 
 /**
  * True when the person replaced a folder of a command with a link, for example to their own copy.
@@ -109,26 +111,46 @@ export function writeRecord(config, record) {
   replaceFile(config, RECORD_FILE, `${JSON.stringify(record, null, 2)}\n`);
 }
 
-/** Writes beside the target and renames, so a file is either the old one or the new one. */
+/** How the text of every record starts. */
+const RECORD_START = '{\n  "schema": ';
+
+/**
+ * Writes a temporary file and renames it, so a file is either the old one or the new one. Both are
+ * in the same folder, because a rename cannot reach another volume and any folder can be a link.
+ */
 export function replaceFile(config, target, content) {
   const temporary = path.join(config, temporaryFile(target));
   const final = path.join(config, target);
-  fs.mkdirSync(path.dirname(temporary), { recursive: true });
   fs.mkdirSync(path.dirname(final), { recursive: true });
-  fs.writeFileSync(temporary, content);
+  fs.writeFileSync(temporary, content, { flag: 'wx' }); // Never over a file that is there.
   fs.renameSync(temporary, final);
 }
 
 /** Where a file is written before it is renamed into place. */
-export const temporaryFile = (target) => `${TEMPORARY_FOLDER}/${path.posix.basename(target)}`;
+export const temporaryFile = (target) => `${target}.harness-tmp`;
 
 /**
- * What an interrupted run left in the temporary folder. Only names that we use count, so a file of
- * the person is not one. Without a record, only the record itself can be there: it is written first.
+ * The temporary files that an interrupted run left. Any other file with such a name is the person's.
+ *
+ * - One for a content file is ours only while the record says that we were about to write that file.
+ *   The name was free then, or the run would have stopped on a conflict.
+ * - One for the record can be there in any state, also without a record, so its text decides. It may
+ *   be cut anywhere.
  */
 export function leftoverFiles(config, record) {
-  const temporary = [RECORD_FILE, ...Object.keys(record?.files ?? {})].map(temporaryFile);
-  return [...new Set(temporary)].filter((target) => look(config, target)?.kind === 'file').sort();
+  const isFile = (target) => look(config, target)?.kind === 'file';
+  const files = record?.state === 'installing' ? Object.entries(record.files) : [];
+  const leftovers = files
+    .filter(([target, { pending }]) => pending && !isBehindNewLink(config, record, target))
+    .map(([target]) => temporaryFile(target))
+    .filter(isFile);
+
+  const next = temporaryFile(RECORD_FILE);
+  if (isFile(next)) {
+    const text = fs.readFileSync(path.join(config, next), 'utf8');
+    if (text.startsWith(RECORD_START) || RECORD_START.startsWith(text)) leftovers.push(next);
+  }
+  return leftovers.sort();
 }
 
 /**
@@ -138,14 +160,5 @@ export function leftoverFiles(config, record) {
  */
 export function foldersWithoutRecord(config) {
   if (look(config, HARNESS_FOLDER)?.kind !== 'folder') return [];
-  return foldersLeftEmpty(
-    config,
-    [HARNESS_FOLDER, TEMPORARY_FOLDER, '.'],
-    leftoverFiles(config, null),
-  ).filter((folder) => folder !== TEMPORARY_FOLDER);
-}
-
-/** Removes the temporary folder, unless the person put something in it. */
-export function removeTemporaryFolder(config) {
-  removeFolders(config, foldersLeftEmpty(config, [TEMPORARY_FOLDER], []));
+  return foldersLeftEmpty(config, [HARNESS_FOLDER, '.'], leftoverFiles(config, null));
 }
