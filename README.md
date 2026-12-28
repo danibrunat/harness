@@ -3,8 +3,8 @@
 A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and Antigravity.
 
 > **Status: early.** You can install `/ruta` in Claude Code. It reads your code, suggests a route, and
-> waits for your choice. The small route works up to a green suite: it does not commit or open a
-> request yet. The medium and large routes, `/relevo`, and the other tools are not built yet.
+> waits for your choice. The small route goes from your task to a pull or merge request on GitHub or
+> GitLab. The medium and large routes, `/relevo`, and the other tools are not built yet.
 > The [spec](https://github.com/danibrunat/harness/issues/3) and its tickets show what comes next.
 
 ## Install
@@ -51,6 +51,33 @@ For each task, the harness suggests a route and you choose:
 | Small  | The change is understood and low risk                    | Failing test, code, suite                       |
 | Medium | Something is still open, within one repository           | Interview, feature document, TDD, code review   |
 | Large  | It crosses repositories or splits into parallel tickets  | Interview, spec, tickets, TDD, code review      |
+
+## Project settings (optional)
+
+A project can commit a `harness.json` file at its root:
+
+```json
+{
+  "tracker": { "type": "github", "host": "github.com" },
+  "baseBranch": "main",
+  "verify": "npm test",
+  "storyKeyRequired": false
+}
+```
+
+| Setting            | What it is                                                                  |
+| ------------------ | --------------------------------------------------------------------------- |
+| `tracker`          | `github` or `gitlab`, and its server. A self-hosted one works too           |
+| `baseBranch`       | The branch that requests go to                                              |
+| `verify`           | The command that must pass before a request                                 |
+| `storyKeyRequired` | `true` if each request must mention a story key from another system         |
+
+Without the file, the agent deduces what it can, asks for the rest, and offers to create it. If you use
+story keys, the agent asks you for the key and mentions it. It never writes in that other system.
+
+To open requests, the agent uses [`gh`](https://cli.github.com) or
+[`glab`](https://docs.gitlab.com/cli/), signed in with your account. Without them, it pushes the branch
+after your yes and gives you the text to paste.
 
 ## Principles
 

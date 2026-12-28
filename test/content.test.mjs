@@ -89,6 +89,18 @@ test('every installed step can be reached from its command', (t) => {
   assert.deepEqual(lost, []);
 });
 
+test('every JSON example inside the installed content is valid', (t) => {
+  const files = installedFiles(t);
+  const examples = Object.entries(files)
+    .filter(([name]) => name.endsWith('.md'))
+    .flatMap(([name, text]) =>
+      [...text.matchAll(/^( *)```json\n([\s\S]*?)^\1```$/gm)].map(([, , json]) => ({ name, json })),
+    );
+
+  assert.ok(examples.length > 0, 'at least one example is installed');
+  for (const { name, json } of examples) assert.doesNotThrow(() => JSON.parse(json), name);
+});
+
 test('license notices are installed with the content', (t) => {
   const license = fileURLToPath(new URL('../LICENSE', import.meta.url));
   // A clone made before .gitattributes existed may still have Windows line endings.
