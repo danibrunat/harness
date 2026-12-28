@@ -6,7 +6,7 @@ A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and An
 > waits for your choice. The small route goes from your task to a pull or merge request on GitHub or
 > GitLab. The medium and large routes, `/relevo`, and the other tools are not built yet.
 > No route has been measured with a real agent yet: that is the
-> [next step](https://github.com/danibrunat/harness/issues/17), before anything else is built. The
+> [next step](https://github.com/danibrunat/harness/issues/17), before any other route is built. The
 > [spec](https://github.com/danibrunat/harness/issues/3) has the full design.
 
 ## Install
@@ -33,7 +33,11 @@ Then, in Claude Code:
 machine. When it is connected, `/ruta` uses it, and you gain two things:
 
 - **Past decisions come back** without explaining them again.
-- **Work can be picked up in another account** on the same machine, if Engram is connected in both.
+- **Work can be picked up in another account** on the same machine: its decisions are there too, if
+  Engram is connected in both.
+
+It has a cost: its instructions and the names of its tools are loaded in every session. How much that adds
+to a task is not measured yet.
 
 [Get the program](https://github.com/Gentleman-Programming/engram/blob/main/docs/INSTALLATION.md), run the
 command for each tool that you use, and restart the tool. If you keep one configuration folder per
