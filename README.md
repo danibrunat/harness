@@ -3,7 +3,8 @@
 A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and Antigravity.
 
 > **Status: early.** You can install `/ruta` in Claude Code. It reads your code, suggests a route, and
-> waits for your choice. The routes themselves, `/relevo`, and the other tools are not built yet.
+> waits for your choice. The small route works up to a green suite: it does not commit or open a
+> request yet. The medium and large routes, `/relevo`, and the other tools are not built yet.
 > The [spec](https://github.com/danibrunat/harness/issues/3) and its tickets show what comes next.
 
 ## Install
