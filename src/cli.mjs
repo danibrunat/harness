@@ -28,7 +28,7 @@ const COMMANDS = {
 
   uninstall(config, dryRun) {
     const plan = planUninstall(config);
-    if (!plan) {
+    if (plan.steps.length === 0) {
       console.log(`harness is not installed in ${config}`);
       return DONE;
     }
@@ -46,12 +46,20 @@ const COMMANDS = {
     const record = readRecord(config);
     if (!record) {
       console.log(`harness is not installed in ${config}`);
+      if (planUninstall(config).steps.length > 0) {
+        console.log('The last run was interrupted: run install to try again, or uninstall to clean up.');
+      }
       return DONE;
     }
     console.log(`version: ${record.version}`);
     console.log(`tools:   ${record.tools.join(', ')}`);
     console.log(`profile: ${record.profile}`);
     console.log(`folder:  ${config}`);
+    if (record.state !== 'complete') {
+      const command = record.state === 'installing' ? 'install' : 'uninstall';
+      console.log(`state:   the last ${command} was interrupted`);
+      console.log('Run install to repair the installation, or uninstall to remove it.');
+    }
     return DONE;
   },
 };

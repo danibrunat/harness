@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PRODUCT = ['harness.mjs', 'package.json', 'src', 'content'];
@@ -67,4 +67,38 @@ export function write(root, relative, content) {
   const full = path.join(root, relative);
   fs.mkdirSync(path.dirname(full), { recursive: true });
   fs.writeFileSync(full, content);
+}
+
+/** The exit code of a run that `runInterrupted` stopped. */
+export const INTERRUPTED = 99;
+
+/**
+ * Runs the real command and ends the process at its nth change on disk, as a crash would do: a file
+ * is left half written, and only the outer ones of several folders exist. The product knows nothing
+ * about it: Node loads the code that counts the changes before the command.
+ */
+export function runInterrupted(t, clone, home, args, step) {
+  const file = path.join(temporaryFolder(t, 'interrupt'), 'interrupt.mjs');
+  fs.writeFileSync(
+    file,
+    `import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import path from 'node:path';
+
+const { mkdirSync, writeFileSync } = fs;
+let left = ${step};
+for (const name of ['mkdirSync', 'renameSync', 'rmSync', 'rmdirSync', 'unlinkSync', 'writeFileSync']) {
+  const real = fs[name];
+  fs[name] = (target, ...rest) => {
+    left -= 1;
+    if (left > 0) return real(target, ...rest);
+    if (name === 'writeFileSync') writeFileSync(target, String(rest[0]).slice(0, 20));
+    if (name === 'mkdirSync') mkdirSync(path.dirname(target), { recursive: true });
+    process.exit(${INTERRUPTED});
+  };
+}
+syncBuiltinESMExports();
+`,
+  );
+  return run(clone, home, args, { NODE_OPTIONS: `--import=${pathToFileURL(file)}` });
 }

@@ -60,8 +60,8 @@ export function foldersLeftEmpty(config, folders, removed) {
   return emptied;
 }
 
-export function removeFile(config, target) {
-  fs.unlinkSync(path.join(config, target));
+export function removeFiles(config, targets) {
+  for (const target of targets) fs.unlinkSync(path.join(config, target));
 }
 
 /** Folders in the order of `foldersLeftEmpty`. They are empty by now. */

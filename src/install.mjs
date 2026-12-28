@@ -2,8 +2,18 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { findConflicts } from './conflicts.mjs';
 import { contentToInstall, harnessVersion, hash } from './content.mjs';
-import { foldersAbove, foldersLeftEmpty, look, removeFile, removeFolders } from './files.mjs';
-import { isOurs, readRecord, RECORD_FILE, removeTemporaryFolder, replaceFile, writeRecord } from './record.mjs';
+import { foldersAbove, foldersLeftEmpty, look, removeFiles, removeFolders } from './files.mjs';
+import {
+  foldersWithoutRecord,
+  isOurs,
+  leftoverFiles,
+  readRecord,
+  RECORD_FILE,
+  removeTemporaryFolder,
+  replaceFile,
+  TEMPORARY_FOLDER,
+  writeRecord,
+} from './record.mjs';
 
 /**
  * Decides everything by reading only. `steps` is what the person sees, in a preview and in a real
@@ -53,15 +63,17 @@ export function planInstall(config) {
 
   const needed = new Set([RECORD_FILE, ...Object.keys(after)].flatMap(foldersAbove));
   const created = [...needed].filter((folder) => !look(config, folder)).sort();
-  const known = (previous?.directories ?? []).filter((folder) => look(config, folder));
-  const directories = [...new Set([...known, ...created])].sort();
+  const known = previous?.directories ?? foldersWithoutRecord(config);
+  const present = known.filter((folder) => look(config, folder)?.kind === 'folder');
+  const directories = [...new Set([...present, ...created])].sort();
+  const leftovers = leftoverFiles(config, previous);
   const emptied = foldersLeftEmpty(
     config,
-    directories.filter((folder) => !needed.has(folder)),
-    removals,
+    [TEMPORARY_FOLDER, ...directories.filter((folder) => !needed.has(folder))],
+    [...leftovers, ...removals],
   );
   steps.push(...created.map((folder) => ['create', `${folder}/`]));
-  steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
+  steps.push(...[...leftovers, ...emptied.map((folder) => `${folder}/`)].map((it) => ['remove', it]));
 
   const record = {
     schema: 1,
@@ -78,9 +90,10 @@ export function planInstall(config) {
   return {
     conflicts,
     steps,
+    leftovers,
     writes,
     removals,
-    emptied,
+    emptied: emptied.filter((folder) => folder !== TEMPORARY_FOLDER),
     record,
     installing: { ...record, state: 'installing', files: during, directories },
   };
@@ -88,10 +101,11 @@ export function planInstall(config) {
 
 export function applyInstall(config, plan) {
   if (plan.steps.every(([action]) => action === 'keep')) return;
-  // The record goes first: if the run is interrupted, it already says which files are ours.
+  removeFiles(config, plan.leftovers);
+  // The record goes before the files: if the run is interrupted, it already says which files are ours.
   writeRecord(config, plan.installing);
   for (const { target, bytes } of plan.writes) replaceFile(config, target, bytes);
-  for (const target of plan.removals) removeFile(config, target);
+  removeFiles(config, plan.removals);
   removeFolders(config, plan.emptied);
   writeRecord(config, plan.record);
   removeTemporaryFolder(config);

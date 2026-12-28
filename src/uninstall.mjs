@@ -1,29 +1,54 @@
-import { foldersLeftEmpty, look, removeFile, removeFolders } from './files.mjs';
-import { isOurs, readRecord, RECORD_FILE, removeTemporaryFolder } from './record.mjs';
+import { foldersLeftEmpty, look, removeFiles, removeFolders } from './files.mjs';
+import {
+  foldersWithoutRecord,
+  HARNESS_FOLDER,
+  isOurs,
+  leftoverFiles,
+  readRecord,
+  RECORD_FILE,
+  removeTemporaryFolder,
+  TEMPORARY_FOLDER,
+  writeRecord,
+} from './record.mjs';
 
-/** Decides everything by reading only. Returns null when there is nothing to uninstall. */
+/**
+ * Decides everything by reading only. `steps` is what the person sees, in a preview and in a real
+ * run: `[action, path]` pairs. Without a record, it still finds what an interrupted run left.
+ */
 export function planUninstall(config) {
   const record = readRecord(config);
-  if (!record) return null;
-
-  const steps = [];
+  const leftovers = leftoverFiles(config, record);
   const removals = [];
-  for (const target of Object.keys(record.files).sort()) {
+  const steps = [];
+  for (const [target, entry] of Object.entries(record?.files ?? {}).sort()) {
     const found = look(config, target);
     if (!found) continue;
-    if (isOurs(record.files[target], found)) removals.push(target);
-    steps.push([removals.at(-1) === target ? 'remove' : 'keep', target]);
+    const ours = isOurs(entry, found);
+    if (ours) removals.push(target);
+    steps.push([ours ? 'remove' : 'keep', target]);
   }
-  steps.push(['remove', RECORD_FILE]);
-  const emptied = foldersLeftEmpty(config, record.directories, [...removals, RECORD_FILE]);
-  steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
-  return { steps, removals, emptied };
+  if (record) steps.push(['remove', RECORD_FILE]);
+
+  const directories = record?.directories ?? foldersWithoutRecord(config);
+  const emptied = foldersLeftEmpty(
+    config,
+    [...directories, TEMPORARY_FOLDER],
+    [...removals, ...leftovers, RECORD_FILE],
+  );
+  steps.push(...[...leftovers, ...emptied.map((folder) => `${folder}/`)].map((it) => ['remove', it]));
+  return { record, steps, leftovers, removals, emptied };
 }
 
-export function applyUninstall(config, plan) {
-  for (const target of plan.removals) removeFile(config, target);
-  // The record goes after the files, so an interrupted uninstall can be repeated.
+export function applyUninstall(config, { record, leftovers, removals, emptied }) {
+  removeFiles(config, leftovers);
+  if (record) writeRecord(config, { ...record, state: 'uninstalling' });
+  removeFiles(config, removals);
+  // The record goes after the files and the folders that it lists, so an interrupted run can be
+  // repeated. Its own folder goes last, and `foldersWithoutRecord` recognizes it.
+  const last = [HARNESS_FOLDER, '.'];
+  const inner = emptied.filter((folder) => ![TEMPORARY_FOLDER, ...last].includes(folder));
+  removeFolders(config, inner);
   removeTemporaryFolder(config);
-  removeFile(config, RECORD_FILE);
-  removeFolders(config, plan.emptied);
+  if (record) removeFiles(config, [RECORD_FILE]);
+  removeFolders(config, emptied.filter((folder) => last.includes(folder)));
 }

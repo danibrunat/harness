@@ -3,7 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { run, snapshot, temporaryClone, temporaryFolder, write } from './helpers.mjs';
+import {
+  INTERRUPTED,
+  run,
+  runInterrupted,
+  snapshot,
+  temporaryClone,
+  temporaryFolder,
+  write,
+} from './helpers.mjs';
 
 /** Runs a command that must stop: exit code 1, a readable message, and nothing changed. */
 function assertStops(clone, home, args, environment) {
@@ -187,30 +195,31 @@ function changes(before, after) {
   return lines.sort();
 }
 
+/** Runs the preview and then the command, and checks that one lists exactly what the other does. */
+function previewThenRun(clone, home, command) {
+  const before = snapshot(home);
+  const preview = run(clone, home, [command, '--dry-run']);
+  assert.equal(preview.code, 0, preview.stderr);
+  assert.match(preview.stdout, /nothing was changed/i);
+  assert.deepEqual(snapshot(home), before, 'the preview writes nothing');
+
+  const real = run(clone, home, [command]);
+  assert.equal(real.code, 0, real.stderr);
+  assert.deepEqual(stepsIn(real.stdout), stepsIn(preview.stdout));
+  const listed = stepsIn(preview.stdout).filter((line) => !line.startsWith('  keep'));
+  assert.deepEqual(listed.sort(), changes(before, snapshot(home)));
+  return stepsIn(preview.stdout);
+}
+
 test('a preview lists every change that the real run makes, and writes nothing', (t) => {
   const home = temporaryFolder(t, 'home');
   const one = release(t, '1.0.0', { 'edited.md': 'one', 'parts/old.md': 'one', 'step.md': 'one' });
   const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'new/new.md': 'two' });
-  const previewThenRun = (clone, command) => {
-    const before = snapshot(home);
-    const preview = run(clone, home, [command, '--dry-run']);
-    assert.equal(preview.code, 0, preview.stderr);
-    assert.match(preview.stdout, /nothing was changed/i);
-    assert.deepEqual(snapshot(home), before, 'the preview writes nothing');
-
-    const real = run(clone, home, [command]);
-    assert.equal(real.code, 0, real.stderr);
-    assert.deepEqual(stepsIn(real.stdout), stepsIn(preview.stdout));
-    const listed = stepsIn(preview.stdout).filter((line) => !line.startsWith('  keep'));
-    assert.deepEqual(listed.sort(), changes(before, snapshot(home)));
-    return stepsIn(preview.stdout);
-  };
-
-  assert.ok(previewThenRun(one, 'install').includes('  create  skills/ruta/SKILL.md'));
+  assert.ok(previewThenRun(one, home, 'install').includes('  create  skills/ruta/SKILL.md'));
   write(home, `${RUTA}/edited.md`, 'my edit');
-  assert.ok(previewThenRun(two, 'install').includes('  keep    skills/ruta/edited.md'));
-  assert.deepEqual(previewThenRun(two, 'install'), ['  keep    skills/ruta/edited.md']);
-  assert.ok(previewThenRun(two, 'uninstall').includes('  keep    skills/ruta/edited.md'));
+  assert.ok(previewThenRun(two, home, 'install').includes('  keep    skills/ruta/edited.md'));
+  assert.deepEqual(previewThenRun(two, home, 'install'), ['  keep    skills/ruta/edited.md']);
+  assert.ok(previewThenRun(two, home, 'uninstall').includes('  keep    skills/ruta/edited.md'));
 });
 
 test('a preview reports conflicts with the failure code of the real run', (t) => {
@@ -321,4 +330,134 @@ test('the way to recover from a damaged record works', (t) => {
   assert.equal(result.code, 0, result.stderr);
   for (const folder of folders) fs.rmSync(path.join(home, path.basename(folder)), { recursive: true });
   assert.deepEqual(Object.keys(snapshot(home)), Object.keys(installed));
+});
+
+/**
+ * Interrupts a command at each of its changes on disk, in a new copy of the same home every time,
+ * and hands over what each interruption left.
+ */
+function interruptEverywhere(t, clone, prepare, command, check) {
+  const prepared = temporaryFolder(t, 'home');
+  prepare(prepared);
+  for (let step = 1; ; step += 1) {
+    const home = temporaryFolder(t, 'home');
+    fs.cpSync(prepared, home, { recursive: true });
+    const { code, stderr } = runInterrupted(t, clone, home, [command], step);
+    if (code !== INTERRUPTED) {
+      assert.equal(code, 0, stderr);
+      assert.ok(step > 5, 'the command was interrupted several times');
+      return;
+    }
+    try {
+      check(home);
+    } catch (error) {
+      error.message = `${command} interrupted at change ${step}: ${error.message}`;
+      throw error;
+    }
+  }
+}
+
+function assertStatusTellsInterruption(clone, home) {
+  const text = snapshot(home)[RECORD];
+  if (text && JSON.parse(text).state === 'complete') return;
+  const status = run(clone, home, ['status']);
+  assert.equal(status.code, 0, status.stderr);
+  assert.match(status.stdout, /interrupted/);
+}
+
+const homes = {
+  'a new home': () => {},
+  'a home with other files': (home) => {
+    write(home, '.claude/settings.json', '{}');
+    write(home, '.claude/skills/mine/SKILL.md', 'My own skill');
+  },
+};
+for (const [name, prepare] of Object.entries(homes)) {
+  test(`after an interrupted installation in ${name}, installing again repairs it`, (t) => {
+    const clone = temporaryClone(t);
+    const clean = temporaryFolder(t, 'home');
+    prepare(clean);
+    const before = snapshot(clean);
+    run(clone, clean, ['install']);
+
+    interruptEverywhere(t, clone, prepare, 'install', (home) => {
+      assertStatusTellsInterruption(clone, home);
+      previewThenRun(clone, home, 'install');
+      assert.deepEqual(snapshot(home), snapshot(clean));
+      run(clone, home, ['uninstall']);
+      assert.deepEqual(snapshot(home), before);
+    });
+  });
+
+  test(`after an interrupted installation in ${name}, uninstalling restores it`, (t) => {
+    const clone = temporaryClone(t);
+    const untouched = temporaryFolder(t, 'home');
+    prepare(untouched);
+
+    interruptEverywhere(t, clone, prepare, 'install', (home) => {
+      previewThenRun(clone, home, 'uninstall');
+      assert.deepEqual(snapshot(home), snapshot(untouched));
+    });
+  });
+
+  test(`after an interrupted removal in ${name}, uninstalling again finishes it`, (t) => {
+    const clone = temporaryClone(t);
+    const untouched = temporaryFolder(t, 'home');
+    prepare(untouched);
+    const installed = (home) => {
+      prepare(home);
+      run(clone, home, ['install']);
+    };
+
+    interruptEverywhere(t, clone, installed, 'uninstall', (home) => {
+      // Only the configuration folder may be left, and then nothing says who created it.
+      if (Object.keys(snapshot(home)).length === 1) return;
+      assertStatusTellsInterruption(clone, home);
+      previewThenRun(clone, home, 'uninstall');
+      assert.deepEqual(snapshot(home), snapshot(untouched));
+    });
+  });
+}
+
+test('after an interrupted removal, installing again repairs it', (t) => {
+  const clone = temporaryClone(t);
+  const installed = (home) => {
+    homes['a home with other files'](home);
+    run(clone, home, ['install']);
+  };
+  const clean = temporaryFolder(t, 'home');
+  installed(clean);
+
+  interruptEverywhere(t, clone, installed, 'uninstall', (home) => {
+    previewThenRun(clone, home, 'install');
+    assert.deepEqual(snapshot(home), snapshot(clean));
+  });
+});
+
+test('after an interrupted update, the same or another version installs well and keeps the edits', (t) => {
+  const one = release(t, '1.0.0', { 'edited.md': 'one', 'old.md': 'one', 'step.md': 'one' });
+  const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'parts/new.md': 'two' });
+  const three = release(t, '3.0.0', { 'edited.md': 'three', 'step.md': 'three' });
+  const prepare = (home) => {
+    run(one, home, ['install']);
+    write(home, `${RUTA}/edited.md`, 'my edit');
+  };
+
+  for (const next of [two, three]) {
+    const clean = temporaryFolder(t, 'home');
+    run(next, clean, ['install']);
+    const expected = snapshot(clean);
+    expected[`${RUTA}/edited.md`] = 'my edit';
+    delete expected[RECORD];
+
+    interruptEverywhere(t, two, prepare, 'install', (home) => {
+      const steps = previewThenRun(next, home, 'install');
+      assert.deepEqual(steps.filter((line) => line.startsWith('  keep')), ['  keep    skills/ruta/edited.md']);
+      const { [RECORD]: record, ...files } = snapshot(home);
+      assert.deepEqual(files, expected);
+      assert.equal(JSON.parse(record).state, 'complete');
+      run(next, home, ['uninstall']);
+      assert.deepEqual(Object.keys(snapshot(home)), ['.claude', '.claude/skills', RUTA, `${RUTA}/edited.md`]);
+    });
+  }
 });

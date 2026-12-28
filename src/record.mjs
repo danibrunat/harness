@@ -1,12 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { foldersLeftEmpty, look, removeFolders } from './files.mjs';
+
 export const HARNESS_FOLDER = 'harness';
 export const RECORD_FILE = `${HARNESS_FOLDER}/install.json`;
-const TEMPORARY_FOLDER = `${HARNESS_FOLDER}/tmp`;
+export const TEMPORARY_FOLDER = `${HARNESS_FOLDER}/tmp`;
 
 const SCHEMA = 1;
-const STATES = ['installing', 'complete'];
+const STATES = ['installing', 'uninstalling', 'complete'];
 
 /** The record cannot be trusted, so nobody can tell which files are ours. */
 export class DamagedRecord extends Error {
@@ -94,6 +96,30 @@ export function replaceFile(config, target, content) {
 /** Where a file is written before it is renamed into place. */
 export const temporaryFile = (target) => `${TEMPORARY_FOLDER}/${path.posix.basename(target)}`;
 
+/**
+ * What an interrupted run left in the temporary folder. Only names that we use count, so a file of
+ * the person is not one. Without a record, only the record itself can be there: it is written first.
+ */
+export function leftoverFiles(config, record) {
+  const temporary = [RECORD_FILE, ...Object.keys(record?.files ?? {})].map(temporaryFile);
+  return [...new Set(temporary)].filter((target) => look(config, target)?.kind === 'file').sort();
+}
+
+/**
+ * The folders that we created and that no record lists: a first installation was interrupted before
+ * it wrote the record, or a removal after it deleted it. The harness folder is ours when it has
+ * nothing but our temporary files, and the configuration folder when it has nothing else.
+ */
+export function foldersWithoutRecord(config) {
+  if (look(config, HARNESS_FOLDER)?.kind !== 'folder') return [];
+  return foldersLeftEmpty(
+    config,
+    [HARNESS_FOLDER, TEMPORARY_FOLDER, '.'],
+    leftoverFiles(config, null),
+  ).filter((folder) => folder !== TEMPORARY_FOLDER);
+}
+
+/** Removes the temporary folder, unless the person put something in it. */
 export function removeTemporaryFolder(config) {
-  fs.rmSync(path.join(config, TEMPORARY_FOLDER), { recursive: true, force: true });
+  removeFolders(config, foldersLeftEmpty(config, [TEMPORARY_FOLDER], []));
 }
