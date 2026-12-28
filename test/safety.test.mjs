@@ -77,15 +77,15 @@ test('a folder where a file is needed is a conflict, also when the file was ours
 
 const RUTA = '.claude/skills/ruta';
 
-/** A newer version of the clone: `files` replaces content of the command, and null removes it. */
+/** A version of the clone whose command has only `SKILL.md` and `files`, whatever the real one has. */
 function release(t, version, files) {
   const clone = temporaryClone(t);
   const manifest = path.join(clone, 'package.json');
   const parsed = JSON.parse(fs.readFileSync(manifest, 'utf8'));
   fs.writeFileSync(manifest, JSON.stringify({ ...parsed, version }));
-  for (const [name, content] of Object.entries(files)) {
-    if (content === null) fs.rmSync(path.join(clone, 'content/skills/ruta', name));
-    else write(clone, `content/skills/ruta/${name}`, content);
+  fs.rmSync(path.join(clone, 'content'), { recursive: true });
+  for (const [name, content] of Object.entries({ 'SKILL.md': 'the command', ...files })) {
+    write(clone, `content/skills/ruta/${name}`, content);
   }
   return clone;
 }
@@ -397,7 +397,7 @@ const homes = {
 };
 for (const [name, prepare] of Object.entries(homes)) {
   test(`after an interrupted installation in ${name}, installing again repairs it`, (t) => {
-    const clone = temporaryClone(t);
+    const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const clean = temporaryFolder(t, 'home');
     prepare(clean);
     const before = snapshot(clean);
@@ -413,7 +413,7 @@ for (const [name, prepare] of Object.entries(homes)) {
   });
 
   test(`after an interrupted installation in ${name}, uninstalling restores it`, (t) => {
-    const clone = temporaryClone(t);
+    const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const untouched = temporaryFolder(t, 'home');
     prepare(untouched);
 
@@ -424,7 +424,7 @@ for (const [name, prepare] of Object.entries(homes)) {
   });
 
   test(`after an interrupted removal in ${name}, uninstalling again finishes it`, (t) => {
-    const clone = temporaryClone(t);
+    const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const untouched = temporaryFolder(t, 'home');
     prepare(untouched);
     const installed = (home) => {
@@ -443,7 +443,7 @@ for (const [name, prepare] of Object.entries(homes)) {
 }
 
 test('after an interrupted removal, installing again repairs it', (t) => {
-  const clone = temporaryClone(t);
+  const clone = release(t, '1.0.0', { 'step.md': 'one' });
   const installed = (home) => {
     homes['a home with other files'](home);
     run(clone, home, ['install']);
@@ -457,7 +457,7 @@ test('after an interrupted removal, installing again repairs it', (t) => {
   });
 });
 
-test('after an interrupted update, the same or a newer version repairs it', (t) => {
+test('after an interrupted update, the same, a newer, or the older version repairs it', (t) => {
   const one = release(t, '1.0.0', { 'edited.md': 'one', 'old.md': 'one', 'step.md': 'one' });
   const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'parts/new.md': 'two' });
   const three = release(t, '3.0.0', { 'edited.md': 'three', 'step.md': 'three' });
@@ -466,7 +466,7 @@ test('after an interrupted update, the same or a newer version repairs it', (t) 
     write(home, `${RUTA}/edited.md`, 'my edit');
   };
 
-  for (const next of [two, three]) {
+  for (const next of [one, two, three]) {
     const clean = temporaryFolder(t, 'home');
     run(next, clean, ['install']);
     const expected = snapshot(clean);
