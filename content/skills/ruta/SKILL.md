@@ -15,12 +15,12 @@ the task and wait.
    chooses a route: no new or changed files, branches, or commits.
 2. **Suggest** one route. Give the reason in a few lines, citing the files you read and naming any
    high-risk item.
-3. **Ask** which route to take, as a single question, then stop and wait. Whatever you suggest, the
-   question also says what the small route would test and where: the public interface and the test
-   file, or that there is no behavior to test. Picking small agrees to that, with no second question.
-   If the project cannot run tests, say so and let the person decide: add a test runner (high-risk item
-   5) or go without (item 6).
-4. **Follow** the route that the person picks, even if you suggested another.
+3. **Ask** which route to take, as a single question, then stop and wait. It always says what the small
+   route would test and where: the public interface and the test file, or that there is no behavior to
+   test. Picking small agrees to that. If the project cannot run tests, say so and let the person
+   decide: add a test runner (high-risk item 5) or go without (item 6).
+4. **Follow** the route that the person picks, even if you suggested another. After a compaction, or when
+   you resume the work, read the current step's file again first.
 
 If the task turns out bigger than you said, or shows a high-risk item that you had not named, stop,
 tell what you found, and ask for the route again. Your edits so far stay in place, as part of the task.

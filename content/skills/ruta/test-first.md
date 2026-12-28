@@ -17,7 +17,7 @@ the project cannot run tests and the person chose to go without.
 
 - It acts and checks through the public interface, so a refactor that keeps the behavior does not break it.
 - Its expected value comes from the requirement or a worked example, not from the code's own calculation.
-- It replaces only what is outside the project's control, such as an external service or the clock.
+- It replaces only what is outside the project's control.
 
 ## When a check fails
 

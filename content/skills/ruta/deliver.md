@@ -21,7 +21,7 @@ from `harness.json`, at the project's root. If it is missing, invalid, or lacks 
    - the title, the whole description, and the check's result;
    - the commits in `<remote>/<base>..HEAD`, naming any that is not yours;
    - the size, when it passes about 400 lines added and removed, with an offer to split it or continue;
-   - what a yes does: which branch goes to which remote, and in which project the request opens.
+   - what a yes does: which branch goes to which remote, and the request's project and base branch.
 6. **Publish** only after a yes to what they last saw. An answer that only fills a blank or corrects a
    value that you showed as a guess needs no new question, unless it changes the commits or the content.
    Any other change does, with its result. If it touches the project's files, it is a new requirement:
