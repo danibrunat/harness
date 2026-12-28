@@ -1,4 +1,7 @@
+import path from 'node:path';
+
 import { contentToInstall } from './content.mjs';
+import { leadsToFolder } from './files.mjs';
 import { applyInstall, planInstall } from './install.mjs';
 import { configFolder } from './places.mjs';
 import { DamagedRecord, HARNESS_FOLDER, NewerRecord, readRecord } from './record.mjs';
@@ -10,6 +13,7 @@ const WRONG_USAGE = 2;
 
 const COMMANDS = {
   install(config, dryRun) {
+    if (!leadsToFolder(config, '..')) return stopOnMissingFolder(config);
     const plan = planInstall(config);
     if (plan.conflicts.size > 0) return stopOnConflicts(config, plan.conflicts);
     if (!dryRun) applyInstall(config, plan);
@@ -64,6 +68,14 @@ const COMMANDS = {
     return DONE;
   },
 };
+
+/** Creating it would hide a mistyped path, and nothing would remember to remove it. */
+function stopOnMissingFolder(config) {
+  console.error('Stopped, and nothing was changed.');
+  console.error(`There is no folder at ${path.dirname(config)}, and ${config} goes inside it.`);
+  console.error('Create that folder, or check CLAUDE_CONFIG_DIR, and run install again.');
+  return STOPPED;
+}
 
 function stopOnConflicts(config, conflicts) {
   console.error(`Stopped, and nothing was changed. These are in the way in ${config}:`);

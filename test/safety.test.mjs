@@ -75,6 +75,27 @@ test('a folder where a file is needed is a conflict, also when the file was ours
   assert.match(assertStops(clone, other, ['install']), /skills\/ruta\/SKILL\.md/);
 });
 
+test('a configuration folder inside a folder that does not exist stops the run', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, 'file', 'Mine');
+
+  // `file` exists, but it is not a folder.
+  for (const parent of ['accounts', 'accounts/more', 'file'].map((name) => path.join(home, name))) {
+    const environment = { CLAUDE_CONFIG_DIR: path.join(parent, 'work') };
+    const message = assertStops(clone, home, ['install'], environment);
+    assert.equal(assertStops(clone, home, ['install', '--dry-run'], environment), message);
+    assert.ok(message.includes(`no folder at ${parent},`), message);
+    assert.match(message, /Create.*CLAUDE_CONFIG_DIR/);
+
+    for (const command of ['status', 'uninstall']) {
+      const result = run(clone, home, [command], environment);
+      assert.equal(result.code, 0, result.stderr);
+      assert.match(result.stdout, /not installed/);
+    }
+  }
+});
+
 const RUTA = '.claude/skills/ruta';
 
 /** A version of the clone whose command has only `SKILL.md` and `files`, whatever the real one has. */
@@ -554,11 +575,11 @@ test('files behind a link that replaced an installed folder are not ours', (t) =
 test('an unexpected file system error is a readable message', (t) => {
   const clone = temporaryClone(t);
   const home = temporaryFolder(t, 'home');
-  write(home, 'file', 'Mine');
-  const environment = { CLAUDE_CONFIG_DIR: path.join(home, 'file', 'config') };
+  // No system allows a name this long.
+  const config = path.join(home, 'long'.repeat(100));
 
-  const message = assertStops(clone, home, ['install'], environment);
+  const message = assertStops(clone, home, ['install'], { CLAUDE_CONFIG_DIR: config });
 
-  assert.ok(message.includes(path.join(home, 'file')), message);
+  assert.ok(message.includes(config), message);
   assert.match(message, /run the same command again/);
 });
