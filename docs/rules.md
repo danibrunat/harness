@@ -14,9 +14,9 @@ GLM-5.3 ([results](https://github.com/danibrunat/harness/issues/17)). Where it s
 | Stop and ask when the task grows or shows a new risk | A costly change goes through the light route unnoticed | No observed failure yet |
 | No subagents and no documents in a small task | A small task costs clearly more than with the plain agent | Outside: one agent matched or beat several, usually at lower cost |
 | See a new test fail before writing the code | A test that proves nothing | No observed failure yet |
-| Plan a test for every behavior, even the first of its kind in the project, and name a behavior as untested only after trying | An access check stays without a test, because the project has no similar one | Pilot: three of three runs. The plain agent wrote that test in two of three |
+| Plan a test for every behavior, even the first of its kind in the project, and name a behavior as untested only after trying | An access check stays without a test, because the project has no similar one | Pilot: three of three runs. The plain agent wrote that test in two of three. With the first version of this rule, one run tested the access check, but not its database queries, for the same reason, and closed with `Risk: none` |
 | Add a missing test without asking | A question that the person did not need to answer | Pilot: one of three runs |
-| Put independent calls in one step | Each step sends the whole conversation again, so the cost grows with the steps | Pilot: 90 to 97 steps, against 39 to 77 with the plain agent |
+| Put independent calls in one step | Each step sends the whole conversation again, so the cost grows with the steps | Pilot: 90 to 97 steps, against 39 to 77 with the plain agent. No effect seen yet: one run with this rule took 108 |
 | Never skip, weaken, or accept a failing test | Green stops meaning that the work is right | No observed failure yet |
 | Stop after three correction rounds and ask | A loop spends the quota unnoticed | No observed failure yet. Outside evidence against it: an agent stopped at its limit with a one-line fix ready |
 | Run what CI requires before delivery | The request fails on arrival | No observed failure yet |

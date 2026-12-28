@@ -21,9 +21,10 @@ step, and chain the commands that do. Every check still runs, and each one shows
    high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. It always says what the small
    route would test and where: the public interface and the test file, or that there is no behavior to
-   test. That list covers every new or changed behavior, access checks included. Where the project has no
-   test of that kind yet, plan the first one. Picking small agrees to that. If the project cannot run
-   tests, say so: the small route would start by adding a test runner (high-risk item 5).
+   test. That list covers every new or changed behavior, access checks and calls to a database or another
+   service included. Where the project has no test of that kind yet, plan the first one. Picking small
+   agrees to that. If the project cannot run tests, say so: the small route would start by adding a test
+   runner (high-risk item 5).
 4. **Follow** the route that the person picks, even if you suggested another. After a compaction, or when
    you resume the work, read the current step's file again first, and memory.md if you have those
    memory tools.
@@ -53,6 +54,6 @@ A mistake is hard to detect, hard to undo, or reaches beyond the change:
 3. contracts that others use;
 4. concurrency;
 5. delivery, dependencies, or environment;
-6. behavior left without a test, after you tried to write one and it did not work.
+6. behavior left without a test, whatever the reason.
 
 Every change closes with one risk line: `Risk: <the item, and why>` or `Risk: none`.

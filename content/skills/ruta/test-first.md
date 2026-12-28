@@ -24,6 +24,8 @@ There are two exceptions, and you name them when you close the task:
 - It acts and checks through the public interface, so a refactor that keeps the behavior does not break it.
 - Its expected value comes from the requirement or a worked example, not from the code's own calculation.
 - It replaces only what is outside the project's control.
+- For code that calls a database or another service, it replaces that service's client. It checks what the
+  code sends (filters, order, limits) and what it does with the answer and with an error.
 
 ## When a check fails
 
