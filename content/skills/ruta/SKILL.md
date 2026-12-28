@@ -17,8 +17,8 @@ the task and wait.
    high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. It always says what the small
    route would test and where: the public interface and the test file, or that there is no behavior to
-   test. Picking small agrees to that. If the project cannot run tests, say so and let the person
-   decide: add a test runner (high-risk item 5) or go without (item 6).
+   test. Picking small agrees to that. If the project cannot run tests, say so: the
+   small route would start by adding a test runner (high-risk item 5).
 4. **Follow** the route that the person picks, even if you suggested another. After a compaction, or when
    you resume the work, read the current step's file again first.
 

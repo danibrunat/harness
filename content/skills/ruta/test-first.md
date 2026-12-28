@@ -10,8 +10,7 @@ Every new or changed behavior needs a test that you saw go from red to green. If
 first, find out why: correct a test that misses the behavior, or, if the behavior already exists, say so
 and write no code for it. To keep a behavior, its test passes both before and after the change.
 
-The only exception is a change with no behavior to test. Name it when you close the task. Do the same if
-the project cannot run tests and the person chose to go without.
+The only exception is a change with no behavior to test. Name it when you close the task.
 
 ## A test worth keeping
 

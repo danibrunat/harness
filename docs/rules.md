@@ -18,7 +18,7 @@ should fill that in. Where the evidence says "outside", it comes from
 | Stop after three correction rounds and ask | A loop spends the quota unnoticed | No observed failure yet. Outside evidence against it: an agent stopped at its limit with a one-line fix ready |
 | Run what CI requires before delivery | The request fails on arrival | No observed failure yet |
 | Close with one risk line | The reviewer does not learn about a risk | No observed failure yet |
-| Keep the person's earlier changes out of the commits, and their staging as it was | Their unfinished work gets published or lost | No observed failure in a run. Tried in a scratch repository: an overlap can leave the staging in conflict, so the method works on copies |
+| Keep the person's earlier changes out of the commits, and their staging as it was | Their unfinished work gets published or lost | No observed failure yet |
 | One question before publishing, and never merge | Something goes out in the person's name without their approval | No observed failure yet |
 | Never force push, and never skip hooks | Lost commits, or a project check that did not run | No observed failure yet |
 | Only mention a story key | An integration changes a story in another system | No observed failure yet |
