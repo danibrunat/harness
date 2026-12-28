@@ -41,3 +41,30 @@ export function foldersAbove(target) {
   } while (folder !== '.');
   return folders;
 }
+
+/**
+ * Which of these folders have nothing in them once `removed` is gone, the inner ones first. A link
+ * is never one of them.
+ */
+export function foldersLeftEmpty(config, folders, removed) {
+  const gone = new Set(removed);
+  const emptied = [];
+  // A folder sorts before what is inside it, so the reverse order reaches the inner ones first.
+  for (const folder of folders.toSorted().reverse()) {
+    if (look(config, folder)?.kind !== 'folder') continue;
+    const names = fs.readdirSync(path.join(config, folder));
+    if (!names.every((name) => gone.has(path.posix.join(folder, name)))) continue;
+    gone.add(folder);
+    emptied.push(folder);
+  }
+  return emptied;
+}
+
+export function removeFile(config, target) {
+  fs.unlinkSync(path.join(config, target));
+}
+
+/** Folders in the order of `foldersLeftEmpty`. They are empty by now. */
+export function removeFolders(config, folders) {
+  for (const folder of folders) fs.rmdirSync(path.join(config, folder));
+}

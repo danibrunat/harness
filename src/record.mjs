@@ -11,6 +11,11 @@ export function readRecord(config) {
   return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
 }
 
+/** A file is ours while its bytes are the ones we wrote, or were about to write when interrupted. */
+export function isOurs(entry, found) {
+  return found.kind === 'file' && [entry?.installed, entry?.pending].includes(found.hash);
+}
+
 export function writeRecord(config, record) {
   replaceFile(config, RECORD_FILE, `${JSON.stringify(record, null, 2)}\n`);
 }

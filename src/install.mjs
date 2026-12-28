@@ -1,54 +1,92 @@
-import fs from 'node:fs';
-import path from 'node:path';
-
 import { findConflicts } from './conflicts.mjs';
 import { contentToInstall, harnessVersion, hash } from './content.mjs';
-import { readRecord, RECORD_FILE, removeTemporaryFolder, replaceFile, writeRecord } from './record.mjs';
+import { foldersAbove, foldersLeftEmpty, look, removeFile, removeFolders } from './files.mjs';
+import { isOurs, readRecord, RECORD_FILE, removeTemporaryFolder, replaceFile, writeRecord } from './record.mjs';
 
-export function install(config) {
-  // Plan by reading only. Entries of an earlier version stay in the record, so that uninstalling
-  // still knows about their files.
+/**
+ * Decides everything by reading only. `steps` is what the person sees, in a preview and in a real
+ * run: `[action, path]` pairs.
+ */
+export function planInstall(config) {
   const previous = readRecord(config);
-  const content = contentToInstall();
-  const conflicts = findConflicts(config, previous, content.map(({ target }) => target));
-  if (conflicts.size > 0) return { conflicts };
+  const recorded = previous?.files ?? {};
+  const content = new Map(contentToInstall().map(({ target, bytes }) => [target, bytes]));
+  const conflicts = findConflicts(config, previous, [...content.keys()]);
+
+  const steps = [];
+  const writes = [];
+  const removals = [];
+  const during = {}; // The files in the record while the run is not complete.
+  const after = {}; // The files in the record when it is.
+
+  for (const target of [...new Set([...Object.keys(recorded), ...content.keys()])].sort()) {
+    const entry = Object.hasOwn(recorded, target) ? recorded[target] : null;
+    const bytes = content.get(target);
+    const next = bytes && hash(bytes);
+    const found = look(config, target);
+
+    if (!found) {
+      if (!next) continue; // Neither on disk nor in this version: nothing to remember.
+      steps.push(['create', target]);
+      writes.push({ target, bytes });
+      during[target] = { pending: next };
+      after[target] = { installed: next };
+    } else if (next && found.hash === next) {
+      during[target] = after[target] = { installed: next };
+    } else if (!isOurs(entry, found)) {
+      steps.push(['keep', target]);
+      during[target] = after[target] = { installed: entry?.installed ?? entry?.pending };
+    } else if (next) {
+      steps.push(['update', target]);
+      writes.push({ target, bytes });
+      // The hash on disk, not the recorded one: an interrupted run may have written `pending`.
+      during[target] = { installed: found.hash, pending: next };
+      after[target] = { installed: next };
+    } else {
+      steps.push(['remove', target]);
+      removals.push(target);
+      during[target] = { installed: found.hash };
+    }
+  }
+
+  const needed = new Set([RECORD_FILE, ...Object.keys(after)].flatMap(foldersAbove));
+  const created = [...needed].filter((folder) => !look(config, folder)).sort();
+  const known = (previous?.directories ?? []).filter((folder) => look(config, folder));
+  const directories = [...new Set([...known, ...created])].sort();
+  const emptied = foldersLeftEmpty(
+    config,
+    directories.filter((folder) => !needed.has(folder)),
+    removals,
+  );
+  steps.push(...created.map((folder) => ['create', `${folder}/`]));
+  steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
+
   const record = {
     schema: 1,
     version: harnessVersion(),
     profile: 'eco',
     tools: ['claude'],
-    state: 'installing',
-    files: { ...previous?.files },
-    directories: previous?.directories ?? [],
+    state: 'complete',
+    files: after,
+    directories: directories.filter((folder) => !emptied.includes(folder)),
   };
-  for (const { target, bytes } of content) {
-    record.files[target] = { ...record.files[target], pending: hash(bytes) };
-  }
-  const targets = [RECORD_FILE, ...content.map(({ target }) => target)];
-  record.directories = [
-    ...new Set([...record.directories, ...missingDirectories(config, targets)]),
-  ].sort();
-
-  // The record goes first: if the run is interrupted, it already says which files are ours.
-  writeRecord(config, record);
-  for (const { target, bytes } of content) replaceFile(config, target, bytes);
-
-  for (const { target, bytes } of content) record.files[target] = { installed: hash(bytes) };
-  record.state = 'complete';
-  writeRecord(config, record);
-  removeTemporaryFolder(config);
-  return { record, conflicts };
+  return {
+    conflicts,
+    steps,
+    writes,
+    removals,
+    emptied,
+    record,
+    installing: { ...record, state: 'installing', files: during, directories },
+  };
 }
 
-/** The folders that installing will create. `.` is the configuration folder itself. */
-function missingDirectories(config, targets) {
-  const directories = new Set();
-  for (const target of targets) {
-    let directory = target;
-    do {
-      directory = path.posix.dirname(directory);
-      directories.add(directory);
-    } while (directory !== '.');
-  }
-  return [...directories].filter((directory) => !fs.existsSync(path.join(config, directory)));
+export function applyInstall(config, plan) {
+  // The record goes first: if the run is interrupted, it already says which files are ours.
+  writeRecord(config, plan.installing);
+  for (const { target, bytes } of plan.writes) replaceFile(config, target, bytes);
+  for (const target of plan.removals) removeFile(config, target);
+  removeFolders(config, plan.emptied);
+  writeRecord(config, plan.record);
+  removeTemporaryFolder(config);
 }

@@ -60,3 +60,111 @@ test('a folder where a file is needed is a conflict, also when the file was ours
   write(other, '.claude/skills/ruta/SKILL.md/notes.md', 'Mine');
   assert.match(assertStops(clone, other, ['install']), /skills\/ruta\/SKILL\.md/);
 });
+
+const RUTA = '.claude/skills/ruta';
+
+/** A newer version of the clone: `files` replaces content of the command, and null removes it. */
+function release(t, version, files) {
+  const clone = temporaryClone(t);
+  const manifest = path.join(clone, 'package.json');
+  const parsed = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  fs.writeFileSync(manifest, JSON.stringify({ ...parsed, version }));
+  for (const [name, content] of Object.entries(files)) {
+    if (content === null) fs.rmSync(path.join(clone, 'content/skills/ruta', name));
+    else write(clone, `content/skills/ruta/${name}`, content);
+  }
+  return clone;
+}
+
+test('updating keeps and reports an edited file, and updates the rest', (t) => {
+  const home = temporaryFolder(t, 'home');
+  run(release(t, '1.0.0', { 'SKILL.md': 'one', 'step.md': 'one' }), home, ['install']);
+  write(home, `${RUTA}/SKILL.md`, 'my edit');
+
+  for (const version of ['2.0.0', '3.0.0']) {
+    const next = release(t, version, { 'SKILL.md': version, 'step.md': version });
+    const result = run(next, home, ['install']);
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
+    assert.equal(snapshot(home)[`${RUTA}/SKILL.md`], 'my edit');
+    assert.equal(snapshot(home)[`${RUTA}/step.md`], version);
+    assert.ok(run(next, home, ['status']).stdout.includes(version));
+  }
+});
+
+test('updating removes files and folders that the new version no longer has', (t) => {
+  const home = temporaryFolder(t, 'home');
+  run(release(t, '1.0.0', { 'old.md': 'old', 'parts/old.md': 'old' }), home, ['install']);
+  const next = release(t, '2.0.0', {});
+
+  const result = run(next, home, ['install']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /remove +skills\/ruta\/old\.md/);
+  const fresh = temporaryFolder(t, 'home');
+  run(next, fresh, ['install']);
+  assert.deepEqual(snapshot(home), snapshot(fresh), 'the same as a new installation');
+});
+
+test('updating keeps an edited file that the new version no longer has', (t) => {
+  const home = temporaryFolder(t, 'home');
+  run(release(t, '1.0.0', { 'parts/old.md': 'old' }), home, ['install']);
+  write(home, `${RUTA}/parts/old.md`, 'my edit');
+
+  for (const version of ['2.0.0', '3.0.0']) {
+    const result = run(release(t, version, {}), home, ['install']);
+
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stdout, /keep +skills\/ruta\/parts\/old\.md/);
+    assert.equal(snapshot(home)[`${RUTA}/parts/old.md`], 'my edit');
+  }
+});
+
+test('installing again writes a file that the person deleted', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  const installed = snapshot(home);
+  fs.rmSync(path.join(home, RUTA), { recursive: true });
+
+  const result = run(clone, home, ['install']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.deepEqual(snapshot(home), installed);
+});
+
+test('uninstalling keeps and reports an edited file, which then belongs to the person', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  write(home, `${RUTA}/SKILL.md`, 'my edit');
+  const kept = {
+    '.claude': '<folder>',
+    '.claude/skills': '<folder>',
+    [RUTA]: '<folder>',
+    [`${RUTA}/SKILL.md`]: 'my edit',
+  };
+
+  const result = run(clone, home, ['uninstall']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
+  assert.match(result.stdout, /yours/);
+  assert.deepEqual(snapshot(home), kept);
+  assert.match(assertStops(clone, home, ['install']), /skills\/ruta\/SKILL\.md/);
+});
+
+test('uninstalling keeps a folder that took the place of an installed file', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  fs.rmSync(path.join(home, RUTA, 'SKILL.md'));
+  write(home, `${RUTA}/SKILL.md/notes.md`, 'Mine');
+
+  const result = run(clone, home, ['uninstall']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
+  assert.equal(snapshot(home)[`${RUTA}/SKILL.md/notes.md`], 'Mine');
+});
