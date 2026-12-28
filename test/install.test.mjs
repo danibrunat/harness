@@ -50,6 +50,24 @@ test('installing puts the command where Claude Code reads it, and keeps a record
   assert.ok(!('harness/tmp' in installed), 'no temporary files are left');
 });
 
+test('files that a system or an editor leaves in the clone are not installed', (t) => {
+  const clone = temporaryClone(t);
+  const clean = temporaryFolder(t, 'home');
+  run(clone, clean, ['install']);
+  for (const name of ['.DS_Store', 'skills/ruta/SKILL.md~', 'skills/ruta/.SKILL.md.swp', '.idea/a.xml']) {
+    write(clone, `content/${name}`, 'Not part of the harness');
+  }
+  const home = temporaryFolder(t, 'home');
+  write(home, '.claude/.DS_Store', 'Mine');
+
+  const result = run(clone, home, ['install']);
+
+  assert.equal(result.code, 0, result.stderr);
+  const { '.claude/.DS_Store': mine, ...rest } = snapshot(home);
+  assert.equal(mine, 'Mine');
+  assert.deepEqual(Object.keys(rest), Object.keys(snapshot(clean)));
+});
+
 test('status shows the version, the tools, and the profile', (t) => {
   const clone = temporaryClone(t);
   const home = temporaryFolder(t, 'home');
