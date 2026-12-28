@@ -19,10 +19,16 @@ export function temporaryFolder(t, name) {
 export function temporaryClone(t) {
   const clone = temporaryFolder(t, 'clone');
   for (const entry of PRODUCT) {
-    const source = path.join(REPOSITORY, entry);
-    fs.cpSync(source, path.join(clone, entry), { recursive: true });
+    copy(path.join(REPOSITORY, entry), path.join(clone, entry));
   }
   return clone;
+}
+
+/** Copies a file or a folder. On Windows, `fs.cpSync` of Node 22 fails in paths with non-ASCII text. */
+export function copy(source, target) {
+  if (!fs.statSync(source).isDirectory()) return fs.copyFileSync(source, target);
+  fs.mkdirSync(target, { recursive: true });
+  for (const name of fs.readdirSync(source)) copy(path.join(source, name), path.join(target, name));
 }
 
 /**

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 import {
+  copy,
   INTERRUPTED,
   run,
   runInterrupted,
@@ -384,7 +385,7 @@ function interruptEverywhere(t, clone, prepare, command, check) {
   prepare(prepared);
   for (let step = 1; ; step += 1) {
     const home = temporaryFolder(t, 'home');
-    fs.cpSync(prepared, home, { recursive: true });
+    copy(prepared, home);
     const { code, stderr } = runInterrupted(t, clone, home, [command], step);
     if (code !== INTERRUPTED) {
       assert.equal(code, 0, stderr);
