@@ -37,7 +37,6 @@ gh pr create --repo <host>/<owner>/<project> --base <base> --head <branch> --tit
 glab mr create --repo <project URL> --target-branch <base> --source-branch <branch> --title "$(cat "<title file>")" --description-file "<description file>" --yes
 ```
 
-If a command fails, say what was pushed and what was not, and give the title and the description ready to
-paste.
+If a command fails, say what was pushed, and give the title and the description ready to paste.
 
 Your work ends with the open request. Merging, automatic merging included, belongs to the person.

@@ -10,8 +10,8 @@ Every new or changed behavior needs a test that you saw go from red to green. If
 first, find out why: correct a test that misses the behavior, or, if the behavior already exists, say so
 and write no code for it. To keep a behavior, its test passes both before and after the change.
 
-The only exception is a change with no behavior to test, or a person who chose to go without tests. Name
-it when you close the task.
+The only exception is a change with no behavior to test. Name it when you close the task. Do the same if
+the project cannot run tests and the person chose to go without.
 
 ## A test worth keeping
 
@@ -28,8 +28,8 @@ it when you close the task.
 - A **correction round** is one batch of fixes plus one recheck of what failed and what the fix could
   have broken. The whole task has three. If something still fails after them, stop: report what you
   tried and your next idea, and ask. Only the person's answer starts a new count.
-- If the person decides to go on with a failing test, leave it as it is. The request names it as failing,
-  and you never call the result green.
+- If a test already failed before your change and the person decides to go on, leave it as it is. The
+  request names it as failing, and you never call the result green.
 
 ---
 
