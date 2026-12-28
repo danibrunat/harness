@@ -573,6 +573,27 @@ for (const target of TEMPORARY) {
   });
 }
 
+test('after an interruption, only a file that was about to be written has a temporary file', (t) => {
+  const clone = release(t, '1.0.0', {});
+  const mine = `${RUTA}/SKILL.md.harness-tmp`;
+  // An installation that did not have to write the file, and a removal of an unfinished installation.
+  for (const [state, pending] of [
+    ['installing', undefined],
+    ['uninstalling', 'a'.repeat(64)],
+  ]) {
+    const home = temporaryFolder(t, 'home');
+    run(clone, home, ['install']);
+    const record = JSON.parse(snapshot(home)[RECORD]);
+    record.files['skills/ruta/SKILL.md'].pending = pending;
+    write(home, RECORD, JSON.stringify({ ...record, state }));
+    write(home, mine, 'Mine');
+
+    assert.ok(assertStops(clone, home, ['install']).includes('SKILL.md.harness-tmp'), state);
+    assert.equal(run(clone, home, ['uninstall']).code, 0);
+    assert.equal(snapshot(home)[mine], 'Mine', state);
+  }
+});
+
 /** A link to a folder. A junction needs no administrator rights on Windows. */
 const link = (folder, place) => fs.symlinkSync(folder, place, 'junction');
 
