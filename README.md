@@ -46,8 +46,9 @@ To update, run `git pull` and then `install`. Your own files are safe:
 - **The install record is damaged.** Every command stops, deletes nothing, and says how to recover.
 
 Files go to `~/.claude/skills/ruta/`, and the install record to `~/.claude/harness/install.json`. If
-you use `CLAUDE_CONFIG_DIR`, they go to that folder instead. They are copies, so you can move or
-delete the clone, but you need one to update or uninstall. Your settings are never edited.
+you use `CLAUDE_CONFIG_DIR`, they go to that folder instead, and the folder that contains it must
+already exist. They are copies, so you can move or delete the clone, but you need one to update or
+uninstall. Your settings are never edited.
 
 ## The idea
 
