@@ -94,7 +94,8 @@ after your yes and gives you the text to paste.
 - **You choose the route.** The agent only suggests it.
 - **Test first.** The one exception is a change with no behavior to test, and it is stated.
 - **You open the door.** The agent asks before it opens a pull or merge request, and never merges.
-- **Work survives a switch.** Progress is written down, so another account or tool can continue it.
+- **Work survives a switch.** The medium and large routes write progress down, so another account or tool
+  can continue it. A small task writes no document.
 - **Tokens are a budget.** The default profile is meant for entry-level plans.
 
 ## Staying current
@@ -105,7 +106,7 @@ Models improve, so a harness should get smaller over time, not larger. Four rule
 - **One agent by default.** A second one needs a named reason.
 - **Review by running.** Tests go first, then each requirement is checked against real behavior.
 - **Every rule can expire.** At each major model release, compare against the bare agent and remove
-  what no longer helps.
+  what no longer helps. [The rules of `/ruta`](docs/rules.md) lists the failure that each one prevents.
 
 The evidence, what we copy from other harnesses, and what we measure are in
 [Where agent harnesses are going](docs/research/harness-trends.md).
@@ -116,5 +117,5 @@ The evidence, what we copy from other harnesses, and what we measure are in
 
 ## License
 
-[MIT](LICENSE). Material reused from other projects will keep its own license, listed in the
+[MIT](LICENSE). Material reused from other projects keeps its own license, listed in the
 [notices](content/skills/ruta/NOTICES.md) that are installed with the content.
