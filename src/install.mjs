@@ -1,8 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { findConflicts } from './conflicts.mjs';
-import { contentToInstall, harnessVersion, hash } from './content.mjs';
-import { foldersAbove, foldersLeftEmpty, look, removeFiles, removeFolders } from './files.mjs';
+import { contentToInstall, harnessVersion } from './content.mjs';
+import { foldersAbove, foldersLeftEmpty, hash, look, removeFiles, removeFolders } from './files.mjs';
 import {
   foldersWithoutRecord,
   isOurs,
