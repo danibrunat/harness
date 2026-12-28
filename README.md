@@ -6,7 +6,7 @@ A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and An
 > waits for your choice. The small route goes from your task to a pull or merge request on GitHub or
 > GitLab. The medium and large routes, `/relevo`, and the other tools are not built yet.
 > No route has been measured with a real agent yet: that is the
-> [next step](https://github.com/danibrunat/harness/issues/17), before anything else is built. The
+> [next step](https://github.com/danibrunat/harness/issues/17), before any other route is built. The
 > [spec](https://github.com/danibrunat/harness/issues/3) has the full design.
 
 ## Install
@@ -27,11 +27,46 @@ Then, in Claude Code:
 /ruta <describe your task>
 ```
 
-| Command                      | What it does                                              |
-| ---------------------------- | --------------------------------------------------------- |
-| `node harness.mjs install`   | Copies the files. Run it again to update or repair        |
-| `node harness.mjs status`    | Shows the version, the tools, the profile, and the folder |
-| `node harness.mjs uninstall` | Removes what the harness installed, and nothing else      |
+### Recommended: add Engram
+
+[Engram](https://github.com/Gentleman-Programming/engram) is a memory for your agent that runs on your
+machine. When it is connected, `/ruta` uses it, and you gain two things:
+
+- **Past decisions come back** without explaining them again.
+- **Work can be picked up in another account** on the same machine: its decisions are there too, if
+  Engram is connected in both.
+
+It has a cost: its instructions and the names of its tools are loaded in every session. How much that adds
+to a task is not measured yet.
+
+[Get the program](https://github.com/Gentleman-Programming/engram/blob/main/docs/INSTALLATION.md), run the
+command for each tool that you use, and restart the tool. If you keep one configuration folder per
+account, run it once for each.
+
+| Tool        | Command                               |
+| ----------- | ------------------------------------- |
+| Claude Code | `engram setup claude-code --mcp-only` |
+| Codex       | `engram setup codex --mcp-only`       |
+| OpenCode    | `engram setup opencode --mcp-only`    |
+| Antigravity | `engram setup antigravity-cli`        |
+
+`--mcp-only` connects only the basic tools, without automatic hooks. Antigravity has no such option: its
+command connects more tools, and adds instructions to your global `GEMINI.md`.
+
+**Without Engram, everything still works.** The agent just starts each task without those memories. The
+harness never installs or configures Engram: `install` and `status` only read your settings, for now in
+Claude Code, to say whether it is connected.
+
+**Memories are not shared between people by default.** What your team needs stays in the repository, the
+request, or the tracker.
+
+### Commands and updates
+
+| Command                      | What it does                                                       |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `node harness.mjs install`   | Copies the files. Run it again to update or repair                 |
+| `node harness.mjs status`    | Shows the version, the tools, the profile, the folder, and Engram  |
+| `node harness.mjs uninstall` | Removes what the harness installed, and nothing else               |
 
 Add `--dry-run` to `install` or `uninstall` for a preview.
 

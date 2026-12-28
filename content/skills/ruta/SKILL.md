@@ -10,9 +10,10 @@ disable-model-invocation: true
 Answer in the language the person writes in. The arguments are the task. If there are none, ask for
 the task and wait.
 
-1. **Look.** Read the code yourself, without subagents, until you can say what would change, what
-   depends on it, what is still undecided, and where its tests belong. Stay read-only until the person
-   chooses a route: no new or changed files, branches, or commits.
+1. **Look.** If `mem_search` and `mem_save` are among your tools, under any prefix or loaded on demand,
+   read [memory.md](memory.md) first. Read the code yourself, without subagents, until you can say what
+   would change, what depends on it, what is still undecided, and where its tests belong. Stay read-only
+   until the person chooses a route: no new or changed files, branches, or commits.
 2. **Suggest** one route. Give the reason in a few lines, citing the files you read and naming any
    high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. It always says what the small
@@ -20,7 +21,8 @@ the task and wait.
    test. Picking small agrees to that. If the project cannot run tests, say so: the
    small route would start by adding a test runner (high-risk item 5).
 4. **Follow** the route that the person picks, even if you suggested another. After a compaction, or when
-   you resume the work, read the current step's file again first.
+   you resume the work, read the current step's file again first, and memory.md if you have those
+   memory tools.
 
 If the task turns out bigger than you said, or shows a high-risk item that you had not named, stop,
 tell what you found, and ask for the route again. Your edits so far stay in place, as part of the task.
