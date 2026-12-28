@@ -24,6 +24,7 @@ export function planInstall(config) {
   const recorded = previous?.files ?? {};
   const content = new Map(contentToInstall().map(({ target, bytes }) => [target, bytes]));
   const conflicts = findConflicts(config, previous, [...content.keys()]);
+  if (conflicts.size > 0) return { conflicts };
 
   const steps = [];
   const writes = [];
@@ -45,7 +46,7 @@ export function planInstall(config) {
       after[target] = { installed: next };
     } else if (next && found.hash === next) {
       during[target] = after[target] = { installed: next };
-    } else if (!isOurs(entry, found)) {
+    } else if (!isOurs(config, previous, target, found)) {
       steps.push(['keep', target]);
       during[target] = after[target] = { installed: entry?.installed ?? entry?.pending };
     } else if (next) {
@@ -73,7 +74,8 @@ export function planInstall(config) {
     [...leftovers, ...removals],
   );
   steps.push(...created.map((folder) => ['create', `${folder}/`]));
-  steps.push(...[...leftovers, ...emptied.map((folder) => `${folder}/`)].map((it) => ['remove', it]));
+  steps.push(...leftovers.map((target) => ['remove', target]));
+  steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
 
   const record = {
     schema: 1,
@@ -102,7 +104,7 @@ export function planInstall(config) {
 export function applyInstall(config, plan) {
   if (plan.steps.every(([action]) => action === 'keep')) return;
   removeFiles(config, plan.leftovers);
-  // The record goes before the files: if the run is interrupted, it already says which files are ours.
+  // The record goes before the files: if the run is interrupted, it already says which are ours.
   writeRecord(config, plan.installing);
   for (const { target, bytes } of plan.writes) replaceFile(config, target, bytes);
   removeFiles(config, plan.removals);

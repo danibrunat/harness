@@ -20,10 +20,10 @@ export function planUninstall(config) {
   const leftovers = leftoverFiles(config, record);
   const removals = [];
   const steps = [];
-  for (const [target, entry] of Object.entries(record?.files ?? {}).sort()) {
+  for (const target of Object.keys(record?.files ?? {}).sort()) {
     const found = look(config, target);
     if (!found) continue;
-    const ours = isOurs(entry, found);
+    const ours = isOurs(config, record, target, found);
     if (ours) removals.push(target);
     steps.push([ours ? 'remove' : 'keep', target]);
   }
@@ -35,7 +35,8 @@ export function planUninstall(config) {
     [...directories, TEMPORARY_FOLDER],
     [...removals, ...leftovers, RECORD_FILE],
   );
-  steps.push(...[...leftovers, ...emptied.map((folder) => `${folder}/`)].map((it) => ['remove', it]));
+  steps.push(...leftovers.map((target) => ['remove', target]));
+  steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
   return { record, steps, leftovers, removals, emptied };
 }
 

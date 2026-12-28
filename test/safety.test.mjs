@@ -45,7 +45,13 @@ test('a command with the same name is a conflict, because the skill would replac
   assert.match(assertStops(clone, home, ['install']), /commands\/ruta\.md/);
 });
 
-for (const place of ['.claude', '.claude/skills', '.claude/skills/ruta', '.claude/harness', '.claude/harness/tmp']) {
+for (const place of [
+  '.claude',
+  '.claude/skills',
+  '.claude/skills/ruta',
+  '.claude/harness',
+  '.claude/harness/tmp',
+]) {
   test(`a file where a folder is needed is a conflict: ${place}`, (t) => {
     const clone = temporaryClone(t);
     const home = temporaryFolder(t, 'home');
@@ -178,7 +184,8 @@ test('uninstalling keeps a folder that took the place of an installed file', (t)
 });
 
 /** The `action path` lines of an output. */
-const stepsIn = (output) => output.split('\n').filter((line) => /^ {2}(create|update|remove|keep) /.test(line));
+const stepsIn = (output) =>
+  output.split('\n').filter((line) => /^ {2}(create|update|remove|keep) /.test(line));
 
 /** The changes between two snapshots, in the same form as the output. */
 function changes(before, after) {
@@ -252,7 +259,10 @@ const damage = {
   'no files': (record) => ({ ...record, files: undefined }),
   'a list of files': (record) => ({ ...record, files: ['skills/ruta/SKILL.md'] }),
   'a file without a hash': (record) => ({ ...record, files: { 'skills/ruta/SKILL.md': {} } }),
-  'a hash that is not one': (record) => ({ ...record, files: { 'skills/ruta/SKILL.md': { installed: 'abc' } } }),
+  'a hash that is not one': (record) => ({
+    ...record,
+    files: { 'skills/ruta/SKILL.md': { installed: 'abc' } },
+  }),
   'no directories': (record) => ({ ...record, directories: null }),
   'an unknown state': (record) => ({ ...record, state: 'done' }),
   'no version': (record) => ({ ...record, version: undefined }),
@@ -260,7 +270,17 @@ const damage = {
   'no profile': (record) => ({ ...record, profile: 1 }),
   'no schema': (record) => ({ ...record, schema: undefined }),
 };
-for (const outside of ['../mine.md', 'skills/../../mine.md', '/mine.md', 'C:/mine.md', 'C:mine.md', '..\\mine.md', '', '.. /mine.md', 'a\0b']) {
+for (const outside of [
+  '../mine.md',
+  'skills/../../mine.md',
+  '/mine.md',
+  'C:/mine.md',
+  'C:mine.md',
+  '..\\mine.md',
+  '',
+  '.. /mine.md',
+  'a\0b',
+]) {
   damage[`a file at ${JSON.stringify(outside)}`] = (record) => ({
     ...record,
     files: { ...record.files, [outside]: Object.values(record.files)[0] },
@@ -320,7 +340,8 @@ test('the way to recover from a damaged record works', (t) => {
   write(home, RECORD, 'damaged');
   const message = assertStops(clone, home, ['install']);
 
-  const folders = message.split('\n').filter((line) => line.startsWith('  ')).map((line) => line.trim());
+  const lines = message.split('\n').filter((line) => line.startsWith('  '));
+  const folders = lines.map((line) => line.trim());
   assert.deepEqual(folders, ['harness', 'skills/ruta']);
   for (const folder of folders) {
     fs.renameSync(path.join(home, '.claude', folder), path.join(home, path.basename(folder)));
@@ -328,7 +349,9 @@ test('the way to recover from a damaged record works', (t) => {
 
   const result = run(clone, home, ['install']);
   assert.equal(result.code, 0, result.stderr);
-  for (const folder of folders) fs.rmSync(path.join(home, path.basename(folder)), { recursive: true });
+  for (const folder of folders) {
+    fs.rmSync(path.join(home, path.basename(folder)), { recursive: true });
+  }
   assert.deepEqual(Object.keys(snapshot(home)), Object.keys(installed));
 });
 
@@ -434,7 +457,7 @@ test('after an interrupted removal, installing again repairs it', (t) => {
   });
 });
 
-test('after an interrupted update, the same or another version installs well and keeps the edits', (t) => {
+test('after an interrupted update, the same or a newer version repairs it', (t) => {
   const one = release(t, '1.0.0', { 'edited.md': 'one', 'old.md': 'one', 'step.md': 'one' });
   const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'parts/new.md': 'two' });
   const three = release(t, '3.0.0', { 'edited.md': 'three', 'step.md': 'three' });
@@ -452,12 +475,90 @@ test('after an interrupted update, the same or another version installs well and
 
     interruptEverywhere(t, two, prepare, 'install', (home) => {
       const steps = previewThenRun(next, home, 'install');
-      assert.deepEqual(steps.filter((line) => line.startsWith('  keep')), ['  keep    skills/ruta/edited.md']);
+      const kept = steps.filter((line) => line.startsWith('  keep'));
+      assert.deepEqual(kept, ['  keep    skills/ruta/edited.md']);
       const { [RECORD]: record, ...files } = snapshot(home);
       assert.deepEqual(files, expected);
       assert.equal(JSON.parse(record).state, 'complete');
       run(next, home, ['uninstall']);
-      assert.deepEqual(Object.keys(snapshot(home)), ['.claude', '.claude/skills', RUTA, `${RUTA}/edited.md`]);
+      assert.deepEqual(Object.keys(snapshot(home)), [
+        '.claude',
+        '.claude/skills',
+        RUTA,
+        `${RUTA}/edited.md`,
+      ]);
     });
   }
+});
+
+test('a file of the person in the temporary folder is never replaced or removed', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, '.claude/harness/tmp/SKILL.md', 'Mine');
+  assert.match(assertStops(clone, home, ['install']), /harness\/tmp\/SKILL\.md/);
+
+  fs.renameSync(
+    path.join(home, '.claude/harness/tmp/SKILL.md'),
+    path.join(home, '.claude/harness/tmp/notes.md'),
+  );
+  const before = snapshot(home);
+  previewThenRun(clone, home, 'install');
+  previewThenRun(clone, home, 'uninstall');
+  assert.deepEqual(snapshot(home), before);
+});
+
+/** A link to a folder. A junction needs no administrator rights on Windows. */
+const link = (folder, place) => fs.symlinkSync(folder, place, 'junction');
+
+test('a link where a file is needed is a conflict, even when it leads nowhere', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  fs.mkdirSync(path.join(home, RUTA), { recursive: true });
+  link(path.join(home, 'nowhere'), path.join(home, RUTA, 'SKILL.md'));
+
+  assert.match(assertStops(clone, home, ['install']), /skills\/ruta\/SKILL\.md/);
+});
+
+test('a skills folder that is a link to another place works', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, 'dotfiles/skills/mine/SKILL.md', 'My own skill');
+  fs.mkdirSync(path.join(home, '.claude'));
+  link(path.join(home, 'dotfiles/skills'), path.join(home, '.claude/skills'));
+  const before = snapshot(home);
+
+  assert.equal(run(clone, home, ['install']).code, 0);
+  assert.ok(snapshot(home)['dotfiles/skills/ruta/SKILL.md']);
+  assert.equal(run(clone, home, ['uninstall']).code, 0);
+  assert.deepEqual(snapshot(home), before);
+});
+
+test('files behind a link that replaced an installed folder are not ours', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  // The person links the command to their own copy, with the same bytes.
+  fs.renameSync(path.join(home, RUTA), path.join(home, 'my-copy'));
+  link(path.join(home, 'my-copy'), path.join(home, RUTA));
+  const copy = snapshot(path.join(home, 'my-copy'));
+
+  assert.match(assertStops(clone, home, ['install']), /skills\/ruta /);
+  const result = run(clone, home, ['uninstall']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
+  assert.deepEqual(snapshot(path.join(home, 'my-copy')), copy);
+  assert.equal(snapshot(home)[RUTA], '<link>');
+});
+
+test('an unexpected file system error is a readable message', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, 'file', 'Mine');
+  const environment = { CLAUDE_CONFIG_DIR: path.join(home, 'file', 'config') };
+
+  const message = assertStops(clone, home, ['install'], environment);
+
+  assert.ok(message.includes(path.join(home, 'file')), message);
+  assert.match(message, /run the same command again/);
 });

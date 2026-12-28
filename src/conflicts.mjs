@@ -1,16 +1,23 @@
 import { foldersAbove, leadsToFolder, look } from './files.mjs';
-import { RECORD_FILE, temporaryFile } from './record.mjs';
+import { becameLink, leftoverFiles, RECORD_FILE, temporaryFile } from './record.mjs';
 
 /** What stops an installation: path relative to the configuration folder to the reason. */
 export function findConflicts(config, previous, targets) {
   const conflicts = new Map();
-  const written = [RECORD_FILE, ...targets];
-  const temporary = written.map(temporaryFile);
+  const temporary = [RECORD_FILE, ...targets].map(temporaryFile);
 
-  for (const target of [...targets, ...temporary, RECORD_FILE]) {
-    for (const folder of foldersAbove(target)) {
-      if (!look(config, folder)) continue;
-      if (!leadsToFolder(config, folder)) conflicts.set(folder, 'a folder is needed here');
+  for (const folder of new Set([...targets, ...temporary].flatMap(foldersAbove))) {
+    if (look(config, folder) && !leadsToFolder(config, folder)) {
+      conflicts.set(folder, 'a folder is needed here');
+    } else if (becameLink(config, previous, folder)) {
+      conflicts.set(folder, 'the harness created a folder here, and now it is a link');
+    }
+  }
+
+  const leftovers = leftoverFiles(config, previous);
+  for (const target of temporary) {
+    if (look(config, target) && !leftovers.includes(target)) {
+      conflicts.set(target, 'the harness needs this name for a temporary file');
     }
   }
 

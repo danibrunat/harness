@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { foldersLeftEmpty, look, removeFolders } from './files.mjs';
+import { foldersAbove, foldersLeftEmpty, look, removeFolders } from './files.mjs';
 
 export const HARNESS_FOLDER = 'harness';
 export const RECORD_FILE = `${HARNESS_FOLDER}/install.json`;
@@ -55,7 +55,7 @@ function findProblem(record) {
   if (!isListOfText(record.directories)) return '"directories" is not valid';
   for (const [target, entry] of Object.entries(record.files)) {
     if (!staysInside(target)) return `${JSON.stringify(target)} is not a path inside the folder`;
-    const hashes = isObject(entry) ? [entry.installed, entry.pending].filter((it) => it !== undefined) : [];
+    const hashes = [entry?.installed, entry?.pending].filter((it) => it !== undefined);
     if (hashes.length === 0 || !hashes.every((it) => /^[0-9a-f]{64}$/.test(it))) {
       return `${JSON.stringify(target)} has no valid hash`;
     }
@@ -74,9 +74,27 @@ const isListOfText = (value) => Array.isArray(value) && value.every((it) => type
 const staysInside = (target) =>
   target.split('/').every((name) => name !== '' && !/[\\:\0]|[. ]$/.test(name));
 
-/** A file is ours while its bytes are the ones we wrote, or were about to write when interrupted. */
-export function isOurs(entry, found) {
-  return found.kind === 'file' && [entry?.installed, entry?.pending].includes(found.hash);
+/**
+ * A file is ours while its bytes are the ones we wrote, or were about to write when interrupted, and
+ * it is still in the folder where we put it.
+ */
+export function isOurs(config, record, target, found) {
+  const entry = Object.hasOwn(record?.files ?? {}, target) ? record.files[target] : null;
+  return (
+    found.kind === 'file' &&
+    [entry?.installed, entry?.pending].includes(found.hash) &&
+    !foldersAbove(target).some((folder) => becameLink(config, record, folder))
+  );
+}
+
+/**
+ * True when the person replaced a folder of a command with a link, for example to their own copy.
+ * Shared folders do not count: a person may move all their skills, ours included, and link to them.
+ */
+export function becameLink(config, record, folder) {
+  const shared = !folder.includes('/');
+  const created = record?.directories.includes(folder) ?? false;
+  return !shared && created && look(config, folder)?.kind === 'other';
 }
 
 export function writeRecord(config, record) {

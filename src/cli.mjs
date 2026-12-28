@@ -38,7 +38,7 @@ const COMMANDS = {
         ? `Preview: nothing was changed. Uninstalling harness from ${config} would:`
         : `harness was uninstalled from ${config}`,
     );
-    printSteps(plan.steps, 'They are yours now: the harness no longer knows about them.');
+    printSteps(plan.steps, 'After uninstalling they are yours: the harness no longer knows about them.');
     return DONE;
   },
 
@@ -47,7 +47,8 @@ const COMMANDS = {
     if (!record) {
       console.log(`harness is not installed in ${config}`);
       if (planUninstall(config).steps.length > 0) {
-        console.log('The last run was interrupted: run install to try again, or uninstall to clean up.');
+        console.log('The last run was interrupted.');
+        console.log('Run install to try again, or uninstall to remove what it left.');
       }
       return DONE;
     }
@@ -66,7 +67,9 @@ const COMMANDS = {
 
 function stopOnConflicts(config, conflicts) {
   console.error(`Stopped, and nothing was changed. These are in the way in ${config}:`);
-  for (const [target, reason] of conflicts) console.error(`  ${target}  (${reason})`);
+  for (const [target, reason] of conflicts) {
+    console.error(`  ${target === '.' ? config : target}  (${reason})`);
+  }
   console.error('Move or rename them, and run install again.');
   return STOPPED;
 }
@@ -84,6 +87,12 @@ function stopOnDamagedRecord(config, { file, message, newer }) {
   console.error(`out of ${config} and run install:`);
   for (const folder of new Set([HARNESS_FOLDER, ...skills])) console.error(`  ${folder}`);
   console.error('If you edited the installed files, your changes are in the folders that you moved.');
+  return STOPPED;
+}
+
+function stopOnFileSystemError({ message }) {
+  console.error(`Stopped by a file system error: ${message}`);
+  console.error('Fix the cause and run the same command again: it continues from what is on disk.');
   return STOPPED;
 }
 
@@ -108,6 +117,7 @@ export function main([command, ...options]) {
     return COMMANDS[command](config, dryRun);
   } catch (error) {
     if (error instanceof DamagedRecord) return stopOnDamagedRecord(config, error);
+    if (error.syscall) return stopOnFileSystemError(error);
     throw error;
   }
 }
