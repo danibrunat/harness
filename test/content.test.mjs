@@ -17,6 +17,14 @@ function installedFiles(t) {
   return snapshot(path.join(home, '.claude'));
 }
 
+/** The files that an installed document links to, as paths like the ones in `installedFiles`. */
+function references(files, name) {
+  return [...files[name].matchAll(/\]\(([^)\s]+)[^)]*\)/g)]
+    .map(([, reference]) => reference.split('#')[0])
+    .filter((reference) => reference && !/^[a-z]+:/i.test(reference))
+    .map((reference) => path.posix.join(path.posix.dirname(name), reference));
+}
+
 /** The settings at the top of each installed command. Each one takes a single line. */
 function installedCommands(t) {
   const commands = Object.entries(installedFiles(t))
@@ -52,25 +60,72 @@ test('every command starts only when the person calls it', (t) => {
 test('every reference inside the installed content points to an installed file', (t) => {
   const files = installedFiles(t);
 
-  const broken = Object.entries(files)
-    .filter(([name]) => name.endsWith('.md'))
-    .flatMap(([name, text]) =>
-      [...text.matchAll(/\]\(([^)\s]+)[^)]*\)/g)]
-        .map(([, reference]) => reference.split('#')[0])
-        .filter((reference) => reference && !/^[a-z]+:/i.test(reference))
-        .filter((reference) => !(path.posix.join(path.posix.dirname(name), reference) in files))
-        .map((reference) => `${name} -> ${reference}`),
+  const broken = Object.keys(files)
+    .filter((name) => name.endsWith('.md'))
+    .flatMap((name) =>
+      references(files, name)
+        .filter((target) => !(target in files))
+        .map((target) => `${name} -> ${target}`),
     );
 
   assert.deepEqual(broken, []);
 });
 
+test('every installed step can be reached from its command', (t) => {
+  const files = installedFiles(t);
+  const reached = new Set(
+    Object.keys(files).filter((name) => path.posix.basename(name) === 'SKILL.md'),
+  );
+  // A set also visits what is added while it is being walked.
+  for (const name of reached) {
+    for (const target of references(files, name)) if (target in files) reached.add(target);
+  }
+
+  const lost = Object.keys(files)
+    .filter((name) => name.startsWith('skills/') && name.endsWith('.md'))
+    // The notices are for people. No step loads them.
+    .filter((name) => path.posix.basename(name) !== 'NOTICES.md' && !reached.has(name));
+
+  assert.deepEqual(lost, []);
+});
+
+test('every JSON example inside the installed content is valid', (t) => {
+  const files = installedFiles(t);
+  const examples = Object.entries(files)
+    .filter(([name]) => name.endsWith('.md'))
+    .flatMap(([name, text]) =>
+      [...text.matchAll(/^( *)```json\n([\s\S]*?)^\1```$/gm)].map(([, , json]) => ({ name, json })),
+    );
+
+  assert.ok(examples.length > 0, 'at least one example is installed');
+  for (const { name, json } of examples) assert.doesNotThrow(() => JSON.parse(json), name);
+});
+
 test('license notices are installed with the content', (t) => {
   const license = fileURLToPath(new URL('../LICENSE', import.meta.url));
   // A clone made before .gitattributes existed may still have Windows line endings.
-  const expected = fs.readFileSync(license, 'utf8').replaceAll('\r\n', '\n').trim();
+  const own = fs.readFileSync(license, 'utf8').replaceAll('\r\n', '\n').trim();
+  const reused = own.replace(/^Copyright .*$/m, 'Copyright (c) 2026 Matt Pocock');
 
   const notices = installedFiles(t)['skills/ruta/NOTICES.md'];
 
-  assert.ok(notices?.includes(expected), 'the MIT license is there');
+  assert.ok(notices?.includes(own), 'the license of the harness is there');
+  assert.ok(notices.includes(reused), 'the license of mattpocock/skills is there');
+});
+
+test('every adapted file records its origin, and the notices list the same files', (t) => {
+  const files = installedFiles(t);
+  const notices = 'skills/ruta/NOTICES.md';
+
+  // Adapted from [project](address) version (license). Changes: ...
+  const origin = /^Adapted from \[[^\]]+\]\((https:[^)]+)\) (v[\d.]+) \(([\w.-]+)\)\. Changes: \S/m;
+  const adapted = Object.keys(files).filter((name) => origin.test(files[name]));
+
+  assert.ok(adapted.length > 0, 'at least one file is adapted');
+  assert.deepEqual(references(files, notices).sort(), adapted.sort());
+  for (const name of adapted) {
+    const [, address, version] = files[name].match(origin);
+    assert.ok(files[notices].includes(address), `${name}: ${address}`);
+    assert.ok(files[notices].includes(version), `${name}: ${version}`);
+  }
 });

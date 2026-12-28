@@ -11,27 +11,29 @@ Answer in the language the person writes in. The arguments are the task. If ther
 the task and wait.
 
 1. **Look.** Read the code that the task touches until you can say what would change, what depends on
-   it, and what is still undecided. Stay read-only until the person chooses a route: no new or
-   changed files, branches, or commits.
+   it, what is still undecided, and where its tests belong. Stay read-only until the
+   person chooses a route: no new or changed files, branches, or commits.
 2. **Suggest** one route. Give the reason in a few lines, citing the files you read and naming any
    high-risk item.
-3. **Ask** which route to take, as a single question, then stop and wait. The person may pick any
-   route. Follow the one they pick, even if you suggested another.
+3. **Ask** which route to take, as a single question, then stop and wait. Whatever you suggest, the
+   question also says what the small route would test and where: the public interface and the test
+   file, or that there is no behavior to test. Picking small agrees to that, with no second question.
+4. **Follow** the route that the person picks, even if you suggested another.
 
-If the task later turns out bigger or riskier than you said, stop, tell what you found, and ask for
-the route again. Only the person changes the route.
+If the task turns out bigger than you said, or shows a high-risk item that you had not named, stop,
+tell what you found, and ask for the route again. Only the person changes the route.
 
 ## Routes
 
-| Route | When |
-| --- | --- |
-| Small | Understood, with no high-risk item |
-| Medium | Something is still open, within one repository |
-| Large | It crosses repositories or splits into tickets |
+| Route | When | Steps |
+| --- | --- | --- |
+| Small | Understood, with no high-risk item | Read [small.md](small.md) once it is picked |
+| Medium | Something is still open, within one repository | Not available yet |
+| Large | It crosses repositories or splits into tickets | Not available yet |
 
-**Not available yet:** the steps of the small, medium, and large routes, `seguir` (resume work), and
-`retro` (retrospective). Say so in the question, or right away when the argument is just `seguir` or
-`retro`. After the choice, stop there and let the person decide how to continue.
+Say in the question which routes are not available yet. If the person picks one of them, stop there and
+let them decide how to continue. `seguir` (resume work) and `retro` (retrospective) are not available
+yet either: say so right away when the argument is just one of those words.
 
 ## High risk
 
@@ -43,3 +45,5 @@ A mistake is hard to detect, hard to undo, or reaches beyond the change:
 4. concurrency;
 5. delivery, dependencies, or environment;
 6. behavior that no test would catch.
+
+Every change closes with one risk line: `Risk: <the item, and why>` or `Risk: none`.
