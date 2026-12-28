@@ -1,17 +1,16 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { findConflicts } from './conflicts.mjs';
-import { contentToInstall, harnessVersion, hash } from './content.mjs';
-import { foldersAbove, foldersLeftEmpty, look, removeFiles, removeFolders } from './files.mjs';
+import { contentToInstall, harnessVersion } from './content.mjs';
+import { foldersAbove, foldersLeftEmpty, hash, look, removeFiles, removeFolders } from './files.mjs';
 import {
   foldersWithoutRecord,
   isOurs,
   leftoverFiles,
   readRecord,
   RECORD_FILE,
-  removeTemporaryFolder,
   replaceFile,
-  TEMPORARY_FOLDER,
+  SCHEMA,
   writeRecord,
 } from './record.mjs';
 
@@ -70,7 +69,7 @@ export function planInstall(config) {
   const leftovers = leftoverFiles(config, previous);
   const emptied = foldersLeftEmpty(
     config,
-    [TEMPORARY_FOLDER, ...directories.filter((folder) => !needed.has(folder))],
+    directories.filter((folder) => !needed.has(folder)),
     [...leftovers, ...removals],
   );
   steps.push(...created.map((folder) => ['create', `${folder}/`]));
@@ -78,7 +77,7 @@ export function planInstall(config) {
   steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
 
   const record = {
-    schema: 1,
+    schema: SCHEMA,
     version: harnessVersion(),
     profile: 'eco',
     tools: ['claude'],
@@ -86,23 +85,25 @@ export function planInstall(config) {
     files: after,
     directories: directories.filter((folder) => !emptied.includes(folder)),
   };
-  if (!previous) steps.push(['create', RECORD_FILE]);
-  else if (!isDeepStrictEqual(previous, record)) steps.push(['update', RECORD_FILE]);
+  const recordChanges = !isDeepStrictEqual(previous, record);
+  if (recordChanges) steps.push([previous ? 'update' : 'create', RECORD_FILE]);
 
   return {
     conflicts,
     steps,
+    // Every removal changes the record too. These can happen with the same record as before.
+    hasChanges: recordChanges || writes.length > 0 || leftovers.length > 0,
     leftovers,
     writes,
     removals,
-    emptied: emptied.filter((folder) => folder !== TEMPORARY_FOLDER),
+    emptied,
     record,
     installing: { ...record, state: 'installing', files: during, directories },
   };
 }
 
 export function applyInstall(config, plan) {
-  if (plan.steps.every(([action]) => action === 'keep')) return;
+  if (!plan.hasChanges) return;
   removeFiles(config, plan.leftovers);
   // The record goes before the files: if the run is interrupted, it already says which are ours.
   writeRecord(config, plan.installing);
@@ -110,5 +111,4 @@ export function applyInstall(config, plan) {
   removeFiles(config, plan.removals);
   removeFolders(config, plan.emptied);
   writeRecord(config, plan.record);
-  removeTemporaryFolder(config);
 }

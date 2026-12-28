@@ -1,9 +1,10 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { hash } from './content.mjs';
-
 // Paths in this module are relative to the configuration folder and use `/`. The folder itself is `.`
+
+export const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /**
  * What is at a path: null, `{ kind: 'file', hash }`, `{ kind: 'folder' }`, or `{ kind: 'other' }`.

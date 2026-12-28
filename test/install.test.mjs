@@ -7,6 +7,9 @@ import { test } from 'node:test';
 import { run, snapshot, temporaryClone, temporaryFolder, write } from './helpers.mjs';
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex');
+const versionOf = (clone) =>
+  JSON.parse(fs.readFileSync(path.join(clone, 'package.json'), 'utf8')).version;
+const shownVersion = (output) => /^version: +(\S+)$/m.exec(output)?.[1];
 
 test('status on a new home says that nothing is installed, and writes nothing', (t) => {
   const clone = temporaryClone(t);
@@ -35,7 +38,7 @@ test('installing puts the command where Claude Code reads it, and keeps a record
   const installed = snapshot(config);
   const record = JSON.parse(installed['harness/install.json']);
   assert.equal(record.schema, 1);
-  assert.equal(record.version, '0.1.0');
+  assert.equal(record.version, versionOf(clone));
   assert.equal(record.profile, 'eco');
   assert.deepEqual(record.tools, ['claude']);
   assert.equal(record.state, 'complete');
@@ -47,7 +50,30 @@ test('installing puts the command where Claude Code reads it, and keeps a record
     ),
   );
   assert.deepEqual(record.directories, ['.', 'harness', 'skills', 'skills/ruta']);
-  assert.ok(!('harness/tmp' in installed), 'no temporary files are left');
+  assert.deepEqual(
+    Object.keys(installed).filter((name) => name.startsWith('harness')),
+    ['harness', 'harness/install.json'],
+    'no temporary files are left',
+  );
+});
+
+test('files that a system or an editor leaves in the clone are not installed', (t) => {
+  const clone = temporaryClone(t);
+  const clean = temporaryFolder(t, 'home');
+  run(clone, clean, ['install']);
+  const junk = ['.DS_Store', '.idea/a.xml', 'skills/ruta/SKILL.md~', 'skills/ruta/.SKILL.md.swp'];
+  for (const name of junk) {
+    write(clone, `content/${name}`, 'Not part of the harness');
+  }
+  const home = temporaryFolder(t, 'home');
+  write(home, '.claude/.DS_Store', 'Mine');
+
+  const result = run(clone, home, ['install']);
+
+  assert.equal(result.code, 0, result.stderr);
+  const { '.claude/.DS_Store': mine, ...rest } = snapshot(home);
+  assert.equal(mine, 'Mine');
+  assert.deepEqual(Object.keys(rest), Object.keys(snapshot(clean)));
 });
 
 test('status shows the version, the tools, and the profile', (t) => {
@@ -59,7 +85,7 @@ test('status shows the version, the tools, and the profile', (t) => {
   const result = run(clone, home, ['status']);
 
   assert.equal(result.code, 0, result.stderr);
-  assert.match(result.stdout, /version: +0\.1\.0/i);
+  assert.equal(shownVersion(result.stdout), versionOf(clone));
   assert.match(result.stdout, /tools: +claude/i);
   assert.match(result.stdout, /profile: +eco/i);
   assert.deepEqual(snapshot(home), before);
@@ -164,7 +190,8 @@ test('a different configuration folder is respected', (t) => {
   assert.equal(installed.code, 0, installed.stderr);
   assert.ok(snapshot(other)['skills/ruta/SKILL.md']);
   assert.deepEqual(snapshot(home), {});
-  assert.match(run(clone, home, ['status'], environment).stdout, /version: +0\.1\.0/);
+  const status = run(clone, home, ['status'], environment);
+  assert.equal(shownVersion(status.stdout), versionOf(clone));
   run(clone, home, ['uninstall'], environment);
   assert.deepEqual(snapshot(other), {});
 });
