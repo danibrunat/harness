@@ -47,7 +47,7 @@ account, run it once for each.
 | Antigravity | `engram setup antigravity-cli`        |
 
 `--mcp-only` connects only the basic tools, without automatic hooks. Antigravity has no such option: its
-command connects more tools, and adds instructions to your `~/.gemini/GEMINI.md`.
+command connects more tools, and adds instructions to your global `GEMINI.md`.
 
 **Without Engram, everything still works.** The agent just starts each task without those memories. The
 harness never installs or configures Engram: `install` and `status` only read your settings, for now in
