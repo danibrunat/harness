@@ -1,56 +1,43 @@
 # Deliver
 
-Turn finished, checked work into one pull or merge request, called "the request" here. The tracker,
-the base branch, and whether a story key is required come from `harness.json`, at the project's root.
-If that file is missing or lacks one of them, read [settings.md](settings.md) first.
+Turn finished, checked work into one pull or merge request, called "the request" here. The settings come
+from `harness.json`, at the project's root. If it is missing, invalid, or lacks any value, read
+[settings.md](settings.md) first. If a story key is required, read [story-key.md](story-key.md) too.
 
-1. **Branch.** If the work is on the base branch, move it to a new one, named like the project's others.
-   Otherwise, stay on the current branch.
-2. **Commit** one unit of work at a time, with its tests, in the project's message style. Commit only
-   what you changed for the task. What was there before stays out, even if it is staged or sits in a
-   file that you also changed. Without a remote, delivery ends here: report the commits and what the
-   description would say.
-3. **Write** the title and the description: what changed and why, the check's command and result,
-   what test-first.md told you to say, and the risk line. Fill in the project's template when it has
-   one, and tick only what you did. The case of these file names varies:
-   - GitHub: `pull_request_template.md`, or a file in a `PULL_REQUEST_TEMPLATE/`
-     folder. Both can be at the root, in `docs/`, or in `.github/`.
-   - GitLab: `.gitlab/merge_request_templates/`, where `default.md` is the default. Write the real
-     text in place of `%{...}` variables.
-4. **Check the tool** without publishing: `gh auth status --hostname <host>` for GitHub, or
-   `glab auth status --hostname <host>` for GitLab. If it is missing or not signed in, you will push
-   the branch and the person will paste the text.
+1. **Branch.** Only if HEAD is the base branch or is detached, create one, named like the project's others.
+2. **Commit** one unit of work at a time, with its tests, and only what you changed for the task.
+   Commits, title, and description follow the project's style and language, not the conversation's.
+   Never skip hooks. If one changes files, check again.
+3. **Look at the way out:** `git remote`, `git fetch <remote>`, and
+   `gh auth status --active --hostname <host>` or `glab auth status --hostname <host>`. Read
+   [publish-cases.md](publish-cases.md) if there is not exactly one remote, `<remote>/<branch>` already
+   exists, the tool is missing or not signed in, or the tracker is neither GitHub nor GitLab.
+4. **Write** the title and the description: what changed and why, the check's command and result, what
+   [test-first.md](test-first.md) told you to say, and the risk line. Fill in the project's template when
+   there is one (at the root, in `docs/`, `.github/`, or `.gitlab/`), with real text in place of its
+   variables, and tick only what you did. Among several with no default, pick the one that fits and name
+   it in the question.
 5. **Ask** one question, then stop and wait. It shows:
    - the title, the whole description, and the check's result;
-   - the commits in `<remote>/<base>..HEAD` after a `git fetch`, naming any that is not yours;
-   - the changes left out, if any, and that the check ran with them present;
-   - the size, when it passes about 400 lines added and removed, with an offer to split it. The person
-     can continue as it is;
-   - a blank in each place for the story key, when it is required and neither the task, the branch,
-     nor the commits give it;
-   - if you read settings.md, what you could not deduce, with your best guess, and the offer it makes;
-   - what a yes does: which branch goes to which remote, and whether you open the request, they do, or
-     the push updates one that is already open.
-6. **Publish** only after a yes to what they last saw, and with the story key if it is required.
-   Filling in that blank or accepting that offer, as shown, needs no new question. If the answer
-   changes anything else, make the change, check again if it touched code, and ask again with the
-   result. After a no, say that the commits are only local.
-
-The story key goes where the project usually puts it: the request, the branch name, or the commits.
-Rename the branch or reword your commits before the push if they need it. Only mention the key, without
-a word like `Closes`: an integration could change the story. Never write in the system that holds it.
+   - the commits in `<remote>/<base>..HEAD`, naming any that is not yours;
+   - the size, when it passes about 400 lines added and removed, with an offer to split it or continue;
+   - what a yes does: which branch goes to which remote, and in which project the request opens.
+6. **Publish** only after a yes to what they last saw. An answer that only fills a blank or corrects a
+   value that you showed as a guess needs no new question, unless it changes the commits or the content.
+   Any other change does, with its result. If it touches the project's files, it is a new requirement:
+   take it through every step of [small.md](small.md) first.
 
 ## Publish
 
-Push with `git push -u <remote> <branch>`. Then open the request, with the description in a file outside
-the repository:
+Push with `git push -u <remote> <branch>`, never forced. Then open the request, with the title and the
+description in files outside the repository that you delete afterwards:
 
 ```sh
-gh pr create --repo <host>/<owner>/<project> --base <base> --head <branch> --title '<title>' --body-file <file>
-glab mr create --repo <project URL> --target-branch <base> --source-branch <branch> --title '<title>' --description-file <file> --yes
+gh pr create --repo <host>/<owner>/<project> --base <base> --head <branch> --title "$(cat "<title file>")" --body-file "<description file>"
+glab mr create --repo <project URL> --target-branch <base> --source-branch <branch> --title "$(cat "<title file>")" --description-file "<description file>" --yes
 ```
 
-If the person opens it, give the title and the description ready to paste, the base branch, and the link
-that the push printed. Do the same if a command fails, and say what was pushed and what was not.
+If a command fails, say what was pushed and what was not, and give the title and the description ready to
+paste.
 
 Your work ends with the open request. Merging, automatic merging included, belongs to the person.

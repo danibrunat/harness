@@ -10,18 +10,20 @@ disable-model-invocation: true
 Answer in the language the person writes in. The arguments are the task. If there are none, ask for
 the task and wait.
 
-1. **Look.** Read the code that the task touches until you can say what would change, what depends on
-   it, what is still undecided, and where its tests belong. Stay read-only until the
-   person chooses a route: no new or changed files, branches, or commits.
+1. **Look.** Read the code yourself, without subagents, until you can say what would change, what
+   depends on it, what is still undecided, and where its tests belong. Stay read-only until the person
+   chooses a route: no new or changed files, branches, or commits.
 2. **Suggest** one route. Give the reason in a few lines, citing the files you read and naming any
    high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. Whatever you suggest, the
    question also says what the small route would test and where: the public interface and the test
    file, or that there is no behavior to test. Picking small agrees to that, with no second question.
+   If the project cannot run tests, say so and let the person decide: add a test runner (high-risk item
+   5) or go without (item 6).
 4. **Follow** the route that the person picks, even if you suggested another.
 
 If the task turns out bigger than you said, or shows a high-risk item that you had not named, stop,
-tell what you found, and ask for the route again. Only the person changes the route.
+tell what you found, and ask for the route again. Your edits so far stay in place, as part of the task.
 
 ## Routes
 
@@ -31,9 +33,9 @@ tell what you found, and ask for the route again. Only the person changes the ro
 | Medium | Something is still open, within one repository | Not available yet |
 | Large | It crosses repositories or splits into tickets | Not available yet |
 
-Say in the question which routes are not available yet. If the person picks one of them, stop there and
-let them decide how to continue. `seguir` (resume work) and `retro` (retrospective) are not available
-yet either: say so right away when the argument is just one of those words.
+Say in the question which routes are not available yet. If the person picks one, stop and let them
+decide how to continue. If the argument is just `seguir` (resume work) or `retro` (retrospective), say
+right away that it is not available yet either.
 
 ## High risk
 
