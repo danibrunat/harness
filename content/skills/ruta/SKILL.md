@@ -10,9 +10,10 @@ disable-model-invocation: true
 Answer in the language the person writes in. The arguments are the task. If there are none, ask for
 the task and wait.
 
-1. **Look.** Read the code yourself, without subagents, until you can say what would change, what
-   depends on it, what is still undecided, and where its tests belong. Stay read-only until the person
-   chooses a route: no new or changed files, branches, or commits.
+1. **Look.** If `mem_search` and `mem_save` are among your tools, under any prefix or loaded on demand,
+   read [memory.md](memory.md) first. Read the code yourself, without subagents, until you can say what
+   would change, what depends on it, what is still undecided, and where its tests belong. Stay read-only
+   until the person chooses a route: no new or changed files, branches, or commits.
 2. **Suggest** one route. Give the reason in a few lines, citing the files you read and naming any
    high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. It always says what the small
