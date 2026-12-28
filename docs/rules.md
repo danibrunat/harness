@@ -22,9 +22,11 @@ should fill that in. Where the evidence says "outside", it comes from
 | One question before publishing, and never merge | Something goes out in the person's name without their approval | No observed failure yet |
 | Never force push, and never skip hooks | Lost commits, or a project check that did not run | No observed failure yet |
 | Only mention a story key | An integration changes a story in another system | No observed failure yet |
-| With a memory tool, search it once when the task starts, and check what it finds against the code | A past decision is taken again, or an outdated memory is trusted | No observed failure yet |
+| With a memory tool, search it once when the task starts | A past decision is taken again | No observed failure yet |
+| Check what a memory says against the code | An outdated memory is trusted | No observed failure yet |
 | Save only what would be costly to reconstruct | Useful memories get lost among routine notes | No observed failure yet |
-| Never save secrets, credentials, or personal data | They stay on disk and come back in later sessions | No observed failure yet |
+| Never save secrets, credentials, personal data, or the person's message | They stay on disk and come back in later sessions | No observed failure yet. Engram saves the message by default when it has it |
+| The memory rules of `/ruta` go before the ones that the memory tool brings | Routine summaries are saved, or a conflict between memories becomes a question | No observed failure yet |
 | Go on without memory when it is missing or fails | An optional tool stops the task or adds a question | No observed failure yet |
 | What the team needs goes in the repository, the request, or the tracker, not only in memory | A teammate cannot find a decision that one machine keeps | No observed failure yet |
 

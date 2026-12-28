@@ -21,7 +21,7 @@ the task and wait.
    test. Picking small agrees to that. If the project cannot run tests, say so: the
    small route would start by adding a test runner (high-risk item 5).
 4. **Follow** the route that the person picks, even if you suggested another. After a compaction, or when
-   you resume the work, read the current step's file again first.
+   you resume the work, read the current step's file again first, and memory.md if you had read it.
 
 If the task turns out bigger than you said, or shows a high-risk item that you had not named, stop,
 tell what you found, and ask for the route again. Your edits so far stay in place, as part of the task.
