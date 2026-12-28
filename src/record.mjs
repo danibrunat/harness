@@ -17,13 +17,16 @@ export function writeRecord(config, record) {
 
 /** Writes beside the target and renames, so a file is either the old one or the new one. */
 export function replaceFile(config, target, content) {
-  const temporary = path.join(config, TEMPORARY_FOLDER, path.posix.basename(target));
+  const temporary = path.join(config, temporaryFile(target));
   const final = path.join(config, target);
   fs.mkdirSync(path.dirname(temporary), { recursive: true });
   fs.mkdirSync(path.dirname(final), { recursive: true });
   fs.writeFileSync(temporary, content);
   fs.renameSync(temporary, final);
 }
+
+/** Where a file is written before it is renamed into place. */
+export const temporaryFile = (target) => `${TEMPORARY_FOLDER}/${path.posix.basename(target)}`;
 
 export function removeTemporaryFolder(config) {
   fs.rmSync(path.join(config, TEMPORARY_FOLDER), { recursive: true, force: true });

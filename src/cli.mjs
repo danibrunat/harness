@@ -4,11 +4,18 @@ import { readRecord } from './record.mjs';
 import { uninstall } from './uninstall.mjs';
 
 const DONE = 0;
+const STOPPED = 1;
 const WRONG_USAGE = 2;
 
 const COMMANDS = {
   install(config) {
-    const record = install(config);
+    const { record, conflicts } = install(config);
+    if (conflicts.size > 0) {
+      console.error(`Stopped, and nothing was changed. These are in the way in ${config}:`);
+      for (const [target, reason] of conflicts) console.error(`  ${target}  (${reason})`);
+      console.error('Move or rename them, and run install again.');
+      return STOPPED;
+    }
     console.log(`harness ${record.version} is installed in ${config}`);
     return DONE;
   },

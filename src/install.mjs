@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { findConflicts } from './conflicts.mjs';
 import { contentToInstall, harnessVersion, hash } from './content.mjs';
 import { readRecord, RECORD_FILE, removeTemporaryFolder, replaceFile, writeRecord } from './record.mjs';
 
@@ -9,6 +10,8 @@ export function install(config) {
   // still knows about their files.
   const previous = readRecord(config);
   const content = contentToInstall();
+  const conflicts = findConflicts(config, previous, content.map(({ target }) => target));
+  if (conflicts.size > 0) return { conflicts };
   const record = {
     schema: 1,
     version: harnessVersion(),
@@ -34,7 +37,7 @@ export function install(config) {
   record.state = 'complete';
   writeRecord(config, record);
   removeTemporaryFolder(config);
-  return record;
+  return { record, conflicts };
 }
 
 /** The folders that installing will create. `.` is the configuration folder itself. */
