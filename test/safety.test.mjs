@@ -233,3 +233,92 @@ test('a preview of uninstalling when nothing is installed says so', (t) => {
 test('status has no preview', (t) => {
   assert.equal(run(temporaryClone(t), temporaryFolder(t, 'home'), ['status', '--dry-run']).code, 2);
 });
+
+const RECORD = '.claude/harness/install.json';
+
+const damage = {
+  'not JSON': () => '{ "schema": 1, "files": {',
+  'an empty file': () => '',
+  'not an object': () => '[]',
+  'no files': (record) => ({ ...record, files: undefined }),
+  'a list of files': (record) => ({ ...record, files: ['skills/ruta/SKILL.md'] }),
+  'a file without a hash': (record) => ({ ...record, files: { 'skills/ruta/SKILL.md': {} } }),
+  'a hash that is not one': (record) => ({ ...record, files: { 'skills/ruta/SKILL.md': { installed: 'abc' } } }),
+  'no directories': (record) => ({ ...record, directories: null }),
+  'an unknown state': (record) => ({ ...record, state: 'done' }),
+  'no version': (record) => ({ ...record, version: undefined }),
+  'no tools': (record) => ({ ...record, tools: 'claude' }),
+  'no profile': (record) => ({ ...record, profile: 1 }),
+  'no schema': (record) => ({ ...record, schema: undefined }),
+};
+for (const outside of ['../mine.md', 'skills/../../mine.md', '/mine.md', 'C:/mine.md', 'C:mine.md', '..\\mine.md', '', '.. /mine.md', 'a\0b']) {
+  damage[`a file at ${JSON.stringify(outside)}`] = (record) => ({
+    ...record,
+    files: { ...record.files, [outside]: Object.values(record.files)[0] },
+  });
+  damage[`a folder at ${JSON.stringify(outside)}`] = (record) => ({
+    ...record,
+    directories: [...record.directories, outside],
+  });
+}
+
+test('a damaged record stops every command with a clear message, and nothing is deleted', async (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  const healthy = JSON.parse(snapshot(home)[RECORD]);
+  write(home, 'mine.md', snapshot(home)[`${RUTA}/SKILL.md`]);
+
+  for (const [name, make] of Object.entries(damage)) {
+    await t.test(name, () => {
+      const damaged = make(healthy);
+      write(home, RECORD, typeof damaged === 'string' ? damaged : JSON.stringify(damaged));
+      for (const command of ['install', 'uninstall', 'status']) {
+        const message = assertStops(clone, home, [command]);
+        assert.ok(message.includes(path.join(home, RECORD)), message);
+        assert.match(message, /damaged/);
+      }
+    });
+  }
+});
+
+test('a folder in the place of the record is a damaged record', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, `${RECORD}/notes.md`, 'Mine');
+
+  for (const command of ['install', 'uninstall', 'status']) {
+    assert.match(assertStops(clone, home, [command]), /damaged/);
+  }
+});
+
+test('a record of a newer version asks for a newer clone', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  write(home, RECORD, JSON.stringify({ ...JSON.parse(snapshot(home)[RECORD]), schema: 2 }));
+
+  for (const command of ['install', 'uninstall', 'status']) {
+    assert.match(assertStops(clone, home, [command]), /newer version.*\n.*git pull/);
+  }
+});
+
+test('the way to recover from a damaged record works', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  run(clone, home, ['install']);
+  const installed = snapshot(home);
+  write(home, RECORD, 'damaged');
+  const message = assertStops(clone, home, ['install']);
+
+  const folders = message.split('\n').filter((line) => line.startsWith('  ')).map((line) => line.trim());
+  assert.deepEqual(folders, ['harness', 'skills/ruta']);
+  for (const folder of folders) {
+    fs.renameSync(path.join(home, '.claude', folder), path.join(home, path.basename(folder)));
+  }
+
+  const result = run(clone, home, ['install']);
+  assert.equal(result.code, 0, result.stderr);
+  for (const folder of folders) fs.rmSync(path.join(home, path.basename(folder)), { recursive: true });
+  assert.deepEqual(Object.keys(snapshot(home)), Object.keys(installed));
+});

@@ -1,6 +1,7 @@
+import { contentToInstall } from './content.mjs';
 import { applyInstall, planInstall } from './install.mjs';
 import { configFolder } from './places.mjs';
-import { readRecord } from './record.mjs';
+import { DamagedRecord, HARNESS_FOLDER, readRecord } from './record.mjs';
 import { applyUninstall, planUninstall } from './uninstall.mjs';
 
 const DONE = 0;
@@ -62,6 +63,22 @@ function stopOnConflicts(config, conflicts) {
   return STOPPED;
 }
 
+function stopOnDamagedRecord(config, { file, message, newer }) {
+  if (newer) {
+    console.error(`Stopped, and nothing was changed. A newer version wrote ${file}: ${message}.`);
+    console.error('Update your clone with git pull, and try again.');
+    return STOPPED;
+  }
+  const skills = contentToInstall().map(({ target }) => target.split('/').slice(0, 2).join('/'));
+  console.error(`Stopped, and nothing was changed. The install record is damaged: ${file}`);
+  console.error(`The problem: ${message}.`);
+  console.error('Restore that file if you have a copy. Otherwise, to start again, move these folders');
+  console.error(`out of ${config} and run install:`);
+  for (const folder of new Set([HARNESS_FOLDER, ...skills])) console.error(`  ${folder}`);
+  console.error('If you edited the installed files, your changes are in the folders that you moved.');
+  return STOPPED;
+}
+
 function printSteps(steps, aboutKept) {
   if (steps.length === 0) console.log('  nothing to change');
   for (const [action, target] of steps) console.log(`  ${action.padEnd(6)}  ${target}`);
@@ -78,5 +95,11 @@ export function main([command, ...options]) {
     console.error('Add --dry-run to install or uninstall to see the changes without making them.');
     return WRONG_USAGE;
   }
-  return COMMANDS[command](configFolder(), dryRun);
+  const config = configFolder();
+  try {
+    return COMMANDS[command](config, dryRun);
+  } catch (error) {
+    if (error instanceof DamagedRecord) return stopOnDamagedRecord(config, error);
+    throw error;
+  }
 }
