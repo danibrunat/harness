@@ -409,7 +409,11 @@ async function interruptEverywhere(t, clone, prepare, command, check) {
 
   for (let first = 1; ; first += AT_ONCE) {
     const steps = Array.from({ length: AT_ONCE }, (_, index) => first + index);
-    if ((await Promise.all(steps.map(interruptAt))).includes(false)) return;
+    // All of them end before a failure is reported: the folders in use cannot be removed.
+    const results = await Promise.allSettled(steps.map(interruptAt));
+    const failure = results.find(({ status }) => status === 'rejected');
+    if (failure) throw failure.reason;
+    if (results.some(({ value }) => value === false)) return;
   }
 }
 
