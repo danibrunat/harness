@@ -158,12 +158,20 @@ test('connected twice, install and status say so, and how to load the instructio
   for (const output of outputs) assert.match(output, /update the plugin engram@engram .* disable it/);
 });
 
-test('two servers with the same command count once, because Claude Code joins them', (t) => {
+test('the same command and arguments count once, because Claude Code joins them', (t) => {
+  const home = temporaryFolder(t, 'home');
+  write(home, '.claude.json', withServer({ ...USER_SERVER, ...PLUGIN_SERVER }));
+  writePlugin(home, PLUGIN_FILES['a list of servers']);
+
+  assert.equal(engramAfterInstalling(t, home).line, 'connected in Claude Code');
+});
+
+test('the same command with different arguments counts twice', (t) => {
   const home = temporaryFolder(t, 'home');
   write(home, '.claude.json', withServer({ ...USER_SERVER, command: PLUGIN_SERVER.command }));
   writePlugin(home, PLUGIN_FILES['a list of servers']);
 
-  assert.equal(engramAfterInstalling(t, home).line, 'connected in Claude Code');
+  assert.match(engramAfterInstalling(t, home).line, /^connected 2 times in Claude Code/);
 });
 
 const UNCERTAIN_PLUGIN = {
