@@ -10,13 +10,22 @@ Every new or changed behavior needs a test that you saw go from red to green. If
 first, find out why: correct a test that misses the behavior, or, if the behavior already exists, say so
 and write no code for it. To keep a behavior, its test passes both before and after the change.
 
-The only exception is a change with no behavior to test. Name it when you close the task.
+If you find that you left a behavior without its test, add it without asking: take that code out, see the
+test fail, and put the code back. Mention it when you close the task.
+
+There are two exceptions, and you name them when you close the task:
+
+- a change with no behavior to test;
+- a behavior whose test you wrote and could not make work. Say what you tried and why it failed. It is
+  high-risk item 6, and it needs no question.
 
 ## A test worth keeping
 
 - It acts and checks through the public interface, so a refactor that keeps the behavior does not break it.
 - Its expected value comes from the requirement or a worked example, not from the code's own calculation.
 - It replaces only what is outside the project's control.
+- For code that calls a database or another service, it replaces that service's client. It checks what the
+  code sends (filters, order, limits) and what it does with the answer and with an error.
 
 ## When a check fails
 
@@ -32,4 +41,4 @@ The only exception is a change with no behavior to test. Name it when you close 
 
 ---
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/tdd) v1.3.2 (MIT). Changes: shortened, examples removed, rules for kept behavior and failures added.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/tdd) v1.3.2 (MIT). Changes: shortened, examples removed, rules for kept behavior, missing tests, and failures added.

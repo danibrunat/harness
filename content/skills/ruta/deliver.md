@@ -4,6 +4,8 @@ Turn finished, checked work into one pull or merge request, called "the request"
 from `harness.json`, at the project's root. If it is missing, invalid, or lacks any value, read
 [settings.md](settings.md) first. If a story key is required, read [story-key.md](story-key.md) too.
 
+Steps 1 to 3 fit in one or two calls: the branch and the commits chained, and the way out beside them.
+
 1. **Branch.** Only if HEAD is the base branch or is detached, create one, named like the project's others.
 2. **Commit** one unit of work at a time, with its tests, and only what you changed for the task.
    Commits, title, and description follow the project's style and language, not the conversation's.
