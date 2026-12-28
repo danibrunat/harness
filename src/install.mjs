@@ -11,6 +11,7 @@ import {
   RECORD_FILE,
   removeTemporaryFolder,
   replaceFile,
+  SCHEMA,
   TEMPORARY_FOLDER,
   writeRecord,
 } from './record.mjs';
@@ -78,7 +79,7 @@ export function planInstall(config) {
   steps.push(...emptied.map((folder) => ['remove', `${folder}/`]));
 
   const record = {
-    schema: 1,
+    schema: SCHEMA,
     version: harnessVersion(),
     profile: 'eco',
     tools: ['claude'],

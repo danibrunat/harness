@@ -7,7 +7,7 @@ export const HARNESS_FOLDER = 'harness';
 export const RECORD_FILE = `${HARNESS_FOLDER}/install.json`;
 export const TEMPORARY_FOLDER = `${HARNESS_FOLDER}/tmp`;
 
-const SCHEMA = 1;
+export const SCHEMA = 1;
 const STATES = ['installing', 'uninstalling', 'complete'];
 
 /** The record cannot be trusted, so nobody can tell which files are ours. */
