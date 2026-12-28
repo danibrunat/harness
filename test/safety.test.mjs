@@ -168,3 +168,68 @@ test('uninstalling keeps a folder that took the place of an installed file', (t)
   assert.match(result.stdout, /keep +skills\/ruta\/SKILL\.md/);
   assert.equal(snapshot(home)[`${RUTA}/SKILL.md/notes.md`], 'Mine');
 });
+
+/** The `action path` lines of an output. */
+const stepsIn = (output) => output.split('\n').filter((line) => /^ {2}(create|update|remove|keep) /.test(line));
+
+/** The changes between two snapshots, in the same form as the output. */
+function changes(before, after) {
+  const lines = [];
+  const shown = (name, content) => {
+    const relative = path.posix.relative('.claude', name) || '.';
+    return content === '<folder>' ? `${relative}/` : relative;
+  };
+  for (const name of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    if (!(name in before)) lines.push(`  create  ${shown(name, after[name])}`);
+    else if (!(name in after)) lines.push(`  remove  ${shown(name, before[name])}`);
+    else if (before[name] !== after[name]) lines.push(`  update  ${shown(name, after[name])}`);
+  }
+  return lines.sort();
+}
+
+test('a preview lists every change that the real run makes, and writes nothing', (t) => {
+  const home = temporaryFolder(t, 'home');
+  const one = release(t, '1.0.0', { 'edited.md': 'one', 'parts/old.md': 'one', 'step.md': 'one' });
+  const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'new/new.md': 'two' });
+  const previewThenRun = (clone, command) => {
+    const before = snapshot(home);
+    const preview = run(clone, home, [command, '--dry-run']);
+    assert.equal(preview.code, 0, preview.stderr);
+    assert.match(preview.stdout, /nothing was changed/i);
+    assert.deepEqual(snapshot(home), before, 'the preview writes nothing');
+
+    const real = run(clone, home, [command]);
+    assert.equal(real.code, 0, real.stderr);
+    assert.deepEqual(stepsIn(real.stdout), stepsIn(preview.stdout));
+    const listed = stepsIn(preview.stdout).filter((line) => !line.startsWith('  keep'));
+    assert.deepEqual(listed.sort(), changes(before, snapshot(home)));
+    return stepsIn(preview.stdout);
+  };
+
+  assert.ok(previewThenRun(one, 'install').includes('  create  skills/ruta/SKILL.md'));
+  write(home, `${RUTA}/edited.md`, 'my edit');
+  assert.ok(previewThenRun(two, 'install').includes('  keep    skills/ruta/edited.md'));
+  assert.deepEqual(previewThenRun(two, 'install'), ['  keep    skills/ruta/edited.md']);
+  assert.ok(previewThenRun(two, 'uninstall').includes('  keep    skills/ruta/edited.md'));
+});
+
+test('a preview reports conflicts with the failure code of the real run', (t) => {
+  const clone = temporaryClone(t);
+  const home = temporaryFolder(t, 'home');
+  write(home, `${RUTA}/SKILL.md`, 'My own skill');
+
+  const preview = assertStops(clone, home, ['install', '--dry-run']);
+
+  assert.equal(preview, assertStops(clone, home, ['install']));
+});
+
+test('a preview of uninstalling when nothing is installed says so', (t) => {
+  const result = run(temporaryClone(t), temporaryFolder(t, 'home'), ['uninstall', '--dry-run']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /not installed/);
+});
+
+test('status has no preview', (t) => {
+  assert.equal(run(temporaryClone(t), temporaryFolder(t, 'home'), ['status', '--dry-run']).code, 2);
+});

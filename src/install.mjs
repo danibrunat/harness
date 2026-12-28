@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { findConflicts } from './conflicts.mjs';
 import { contentToInstall, harnessVersion, hash } from './content.mjs';
 import { foldersAbove, foldersLeftEmpty, look, removeFile, removeFolders } from './files.mjs';
@@ -70,6 +72,9 @@ export function planInstall(config) {
     files: after,
     directories: directories.filter((folder) => !emptied.includes(folder)),
   };
+  if (!previous) steps.push(['create', RECORD_FILE]);
+  else if (!isDeepStrictEqual(previous, record)) steps.push(['update', RECORD_FILE]);
+
   return {
     conflicts,
     steps,
@@ -82,6 +87,7 @@ export function planInstall(config) {
 }
 
 export function applyInstall(config, plan) {
+  if (plan.steps.every(([action]) => action === 'keep')) return;
   // The record goes first: if the run is interrupted, it already says which files are ours.
   writeRecord(config, plan.installing);
   for (const { target, bytes } of plan.writes) replaceFile(config, target, bytes);
