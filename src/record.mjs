@@ -12,13 +12,21 @@ const STATES = ['installing', 'uninstalling', 'complete'];
 
 /** The record cannot be trusted, so nobody can tell which files are ours. */
 export class DamagedRecord extends Error {
-  constructor(file, reason, { newer = false } = {}) {
+  constructor(file, reason) {
     super(reason);
-    Object.assign(this, { file, newer });
+    this.file = file;
   }
 }
 
-/** The install record, or null when nothing is installed. Throws DamagedRecord. */
+/** A newer version wrote the record. It is not damaged, but this version cannot read it. */
+export class NewerRecord extends Error {
+  constructor(file, schema) {
+    super(`it uses schema ${schema}`);
+    this.file = file;
+  }
+}
+
+/** The install record, or null when nothing is installed. Throws DamagedRecord or NewerRecord. */
 export function readRecord(config) {
   const file = path.join(config, RECORD_FILE);
   let text;
@@ -37,7 +45,7 @@ export function readRecord(config) {
     throw new DamagedRecord(file, 'it is not valid JSON');
   }
   if (Number.isInteger(record?.schema) && record.schema > SCHEMA) {
-    throw new DamagedRecord(file, `it uses schema ${record.schema}`, { newer: true });
+    throw new NewerRecord(file, record.schema);
   }
   const problem = findProblem(record);
   if (problem) throw new DamagedRecord(file, problem);

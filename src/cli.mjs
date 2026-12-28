@@ -1,7 +1,7 @@
 import { contentToInstall } from './content.mjs';
 import { applyInstall, planInstall } from './install.mjs';
 import { configFolder } from './places.mjs';
-import { DamagedRecord, HARNESS_FOLDER, readRecord } from './record.mjs';
+import { DamagedRecord, HARNESS_FOLDER, NewerRecord, readRecord } from './record.mjs';
 import { applyUninstall, planUninstall } from './uninstall.mjs';
 
 const DONE = 0;
@@ -74,12 +74,13 @@ function stopOnConflicts(config, conflicts) {
   return STOPPED;
 }
 
-function stopOnDamagedRecord(config, { file, message, newer }) {
-  if (newer) {
-    console.error(`Stopped, and nothing was changed. A newer version wrote ${file}: ${message}.`);
-    console.error('Update your clone with git pull, and try again.');
-    return STOPPED;
-  }
+function stopOnNewerRecord({ file, message }) {
+  console.error(`Stopped, and nothing was changed. A newer version wrote ${file}: ${message}.`);
+  console.error('Update your clone with git pull, and try again.');
+  return STOPPED;
+}
+
+function stopOnDamagedRecord(config, { file, message }) {
   const skills = contentToInstall().map(({ target }) => target.split('/').slice(0, 2).join('/'));
   console.error(`Stopped, and nothing was changed. The install record is damaged: ${file}`);
   console.error(`The problem: ${message}.`);
@@ -116,6 +117,7 @@ export function main([command, ...options]) {
   try {
     return COMMANDS[command](config, dryRun);
   } catch (error) {
+    if (error instanceof NewerRecord) return stopOnNewerRecord(error);
     if (error instanceof DamagedRecord) return stopOnDamagedRecord(config, error);
     if (error.syscall) return stopOnFileSystemError(error);
     throw error;
