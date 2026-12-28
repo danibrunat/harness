@@ -85,12 +85,14 @@ export function planInstall(config) {
     files: after,
     directories: directories.filter((folder) => !emptied.includes(folder)),
   };
-  if (!previous) steps.push(['create', RECORD_FILE]);
-  else if (!isDeepStrictEqual(previous, record)) steps.push(['update', RECORD_FILE]);
+  const recordChanges = !isDeepStrictEqual(previous, record);
+  if (recordChanges) steps.push([previous ? 'update' : 'create', RECORD_FILE]);
 
   return {
     conflicts,
     steps,
+    // Every removal changes the record too. These can happen with the same record as before.
+    hasChanges: recordChanges || writes.length > 0 || leftovers.length > 0,
     leftovers,
     writes,
     removals,
@@ -101,7 +103,7 @@ export function planInstall(config) {
 }
 
 export function applyInstall(config, plan) {
-  if (plan.steps.every(([action]) => action === 'keep')) return;
+  if (!plan.hasChanges) return;
   removeFiles(config, plan.leftovers);
   // The record goes before the files: if the run is interrupted, it already says which are ours.
   writeRecord(config, plan.installing);
