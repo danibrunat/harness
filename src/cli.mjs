@@ -1,6 +1,7 @@
 import path from 'node:path';
 
 import { contentToInstall } from './content.mjs';
+import { aboutEngram } from './engram.mjs';
 import { leadsToFolder } from './files.mjs';
 import { applyInstall, planInstall } from './install.mjs';
 import { configFolder } from './places.mjs';
@@ -27,6 +28,7 @@ const COMMANDS = {
       plan.steps,
       'To get the version of the harness, delete the file and run install again.',
     );
+    if (!dryRun) printEngram(config, plan.record);
     return DONE;
   },
 
@@ -65,6 +67,7 @@ const COMMANDS = {
       console.log(`state:   the last ${command} was interrupted`);
       console.log('Run install to repair the installation, or uninstall to remove it.');
     }
+    printEngram(config, record);
     return DONE;
   },
 };
@@ -116,6 +119,11 @@ function printSteps(steps, aboutKept) {
     console.log('You changed the files marked "keep", so they stay as they are.');
     console.log(aboutKept);
   }
+}
+
+/** Only information: it is not a change that a run makes, and it never decides the exit code. */
+function printEngram(config, { tools }) {
+  for (const line of aboutEngram(tools, config)) console.log(line);
 }
 
 export function main([command, ...options]) {
