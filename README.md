@@ -16,9 +16,7 @@ cd harness
 node harness.mjs install
 ```
 
-> **Before you install:** this version does not check for conflicts yet. It replaces an existing
-> personal skill named `ruta`, and installing again or uninstalling discards edits you made to the
-> installed files. [Ticket #5](https://github.com/danibrunat/harness/issues/5) adds those checks.
+To see the changes first, run `node harness.mjs install --dry-run`. It writes nothing.
 
 Then, in Claude Code:
 
@@ -28,9 +26,21 @@ Then, in Claude Code:
 
 | Command                      | What it does                                              |
 | ---------------------------- | --------------------------------------------------------- |
-| `node harness.mjs install`   | Copies the files. Run it again after `git pull` to update |
+| `node harness.mjs install`   | Copies the files. Run it again to update or repair        |
 | `node harness.mjs status`    | Shows the version, the tools, the profile, and the folder |
 | `node harness.mjs uninstall` | Removes what the harness installed, and nothing else      |
+
+Add `--dry-run` to `install` or `uninstall` for a preview.
+
+To update, run `git pull` and then `install`. Your own files are safe:
+
+- **A name is already taken.** If a file with that name exists and the harness did not install it, or
+  you have a command named `ruta`, nothing is installed and you see the list.
+- **You edited an installed file.** It is kept and reported, both when you update and when you
+  uninstall. To get the new version of that file, delete it and install again.
+- **A run was interrupted.** `status` tells you. Run `install` again to repair it, or `uninstall` to
+  remove it.
+- **The install record is damaged.** Every command stops, deletes nothing, and says how to recover.
 
 Files go to `~/.claude/skills/ruta/`, and the install record to `~/.claude/harness/install.json`. If
 you use `CLAUDE_CONFIG_DIR`, they go to that folder instead. They are copies, so you can move or
