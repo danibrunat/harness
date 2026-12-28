@@ -130,7 +130,8 @@ after your yes and gives you the text to paste.
 ## Principles
 
 - **You choose the route.** The agent only suggests it.
-- **Test first.** The one exception is a change with no behavior to test, and it is stated.
+- **Test first.** The exceptions are a change with no behavior to test, and a behavior whose test was
+  tried and did not work. The request states them.
 - **You open the door.** The agent asks before it opens a pull or merge request, and never merges.
 - **Work survives a switch.** The medium and large routes write progress down, so another account or tool
   can continue it. A small task writes no document.

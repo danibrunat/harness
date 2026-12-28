@@ -3,17 +3,20 @@
 Each rule names the failure that it prevents, so that it can be removed when models no longer fail that
 way. [How to stay current](research/harness-trends.md#how-to-stay-current) says when to try.
 
-**No rule here comes from a failure that we saw in our own runs yet, so none names a model.** The pilot
-should fill that in. Where the evidence says "outside", it comes from
+Where the evidence says "pilot", we saw the failure in our own runs: three with `/ruta`, on OpenCode with
+GLM-5.3 ([results](https://github.com/danibrunat/harness/issues/17)). Where it says "outside", it comes from
 [Where agent harnesses are going](research/harness-trends.md), with the limits stated there.
 
 | Rule | Failure it prevents | Evidence |
 | --- | --- | --- |
-| Steps load one at a time, only when they begin | Every task pays for text that it does not use | Outside: with less fixed context, two small tasks got faster and cheaper, with the same test results. Measured with GPT models |
+| Steps load one at a time, only when they begin | Every task pays for text that it does not use | Outside: with less fixed context, two small tasks got faster and cheaper, with the same test results. Measured with GPT models. Pilot: the delivery rules and the settings were read before the first test, in three of three runs |
 | The person picks the route, after a read-only look | More process than the task needs, or files written on a wrong guess | No observed failure yet |
 | Stop and ask when the task grows or shows a new risk | A costly change goes through the light route unnoticed | No observed failure yet |
 | No subagents and no documents in a small task | A small task costs clearly more than with the plain agent | Outside: one agent matched or beat several, usually at lower cost |
 | See a new test fail before writing the code | A test that proves nothing | No observed failure yet |
+| Plan a test for every behavior, even the first of its kind in the project, and name a behavior as untested only after trying | An access check stays without a test, because the project has no similar one | Pilot: three of three runs. The plain agent wrote that test in two of three |
+| Add a missing test without asking | A question that the person did not need to answer | Pilot: one of three runs |
+| Put independent calls in one step | Each step sends the whole conversation again, so the cost grows with the steps | Pilot: 90 to 97 steps, against 39 to 77 with the plain agent |
 | Never skip, weaken, or accept a failing test | Green stops meaning that the work is right | No observed failure yet |
 | Stop after three correction rounds and ask | A loop spends the quota unnoticed | No observed failure yet. Outside evidence against it: an agent stopped at its limit with a one-line fix ready |
 | Run what CI requires before delivery | The request fails on arrival | No observed failure yet |
