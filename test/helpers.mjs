@@ -1,7 +1,9 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { text } from 'node:stream/consumers';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPOSITORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,7 +26,7 @@ export function temporaryClone(t) {
   return clone;
 }
 
-/** Copies a file or a folder. On Windows, `fs.cpSync` of Node 22 fails in paths with non-ASCII text. */
+/** Copies a file or a folder. With Node 22 on Windows, `fs.cpSync` fails in non-ASCII paths. */
 export function copy(source, target) {
   if (!fs.statSync(source).isDirectory()) return fs.copyFileSync(source, target);
   fs.mkdirSync(target, { recursive: true });
@@ -35,19 +37,35 @@ export function copy(source, target) {
  * Runs the real command. `os.homedir()` reads USERPROFILE on Windows and HOME elsewhere, so both
  * point to the temporary home. CLAUDE_CONFIG_DIR would win over them, so it is removed.
  */
-export function run(clone, home, args, extraEnvironment = {}) {
+export function run(clone, home, args, extraEnvironment) {
+  const result = spawnSync(...commandLine(clone, home, args, extraEnvironment));
+  if (result.error) throw result.error;
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+}
+
+/** The same as `run`, for tests that start many processes and do not wait for each one. */
+export async function runAsync(clone, home, args, extraEnvironment) {
+  const child = spawn(...commandLine(clone, home, args, extraEnvironment));
+  const [stdout, stderr, [code]] = await Promise.all([
+    text(child.stdout),
+    text(child.stderr),
+    once(child, 'close'),
+  ]);
+  return { code, stdout, stderr };
+}
+
+function commandLine(clone, home, args, extraEnvironment = {}) {
   const environment = Object.fromEntries(
     Object.entries(process.env).filter(
       ([name]) => !['HOME', 'USERPROFILE', 'CLAUDE_CONFIG_DIR'].includes(name.toUpperCase()),
     ),
   );
-  const result = spawnSync(process.execPath, [path.join(clone, 'harness.mjs'), ...args], {
+  const options = {
     cwd: home,
     encoding: 'utf8',
     env: { ...environment, HOME: home, USERPROFILE: home, ...extraEnvironment },
-  });
-  if (result.error) throw result.error;
-  return { code: result.status, stdout: result.stdout, stderr: result.stderr };
+  };
+  return [process.execPath, [path.join(clone, 'harness.mjs'), ...args], options];
 }
 
 /** Everything inside a folder: relative path to content, or to `<folder>` or `<link>`. */
@@ -106,5 +124,5 @@ for (const name of ['mkdirSync', 'renameSync', 'rmSync', 'rmdirSync', 'unlinkSyn
 syncBuiltinESMExports();
 `,
   );
-  return run(clone, home, args, { NODE_OPTIONS: `--import=${pathToFileURL(file)}` });
+  return runAsync(clone, home, args, { NODE_OPTIONS: `--import=${pathToFileURL(file)}` });
 }

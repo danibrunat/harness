@@ -61,7 +61,8 @@ test('files that a system or an editor leaves in the clone are not installed', (
   const clone = temporaryClone(t);
   const clean = temporaryFolder(t, 'home');
   run(clone, clean, ['install']);
-  for (const name of ['.DS_Store', 'skills/ruta/SKILL.md~', 'skills/ruta/.SKILL.md.swp', '.idea/a.xml']) {
+  const junk = ['.DS_Store', '.idea/a.xml', 'skills/ruta/SKILL.md~', 'skills/ruta/.SKILL.md.swp'];
+  for (const name of junk) {
     write(clone, `content/${name}`, 'Not part of the harness');
   }
   const home = temporaryFolder(t, 'home');

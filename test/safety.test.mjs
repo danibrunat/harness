@@ -7,6 +7,7 @@ import {
   copy,
   INTERRUPTED,
   run,
+  runAsync,
   runInterrupted,
   snapshot,
   temporaryClone,
@@ -224,14 +225,14 @@ function changes(before, after) {
 }
 
 /** Runs the preview and then the command, and checks that one lists exactly what the other does. */
-function previewThenRun(clone, home, command) {
+async function previewThenRun(clone, home, command) {
   const before = snapshot(home);
-  const preview = run(clone, home, [command, '--dry-run']);
+  const preview = await runAsync(clone, home, [command, '--dry-run']);
   assert.equal(preview.code, 0, preview.stderr);
   assert.match(preview.stdout, /nothing was changed/i);
   assert.deepEqual(snapshot(home), before, 'the preview writes nothing');
 
-  const real = run(clone, home, [command]);
+  const real = await runAsync(clone, home, [command]);
   assert.equal(real.code, 0, real.stderr);
   assert.deepEqual(stepsIn(real.stdout), stepsIn(preview.stdout));
   const listed = stepsIn(preview.stdout).filter((line) => !line.startsWith('  keep'));
@@ -239,15 +240,15 @@ function previewThenRun(clone, home, command) {
   return stepsIn(preview.stdout);
 }
 
-test('a preview lists every change that the real run makes, and writes nothing', (t) => {
+test('a preview lists every change that the real run makes, and writes nothing', async (t) => {
   const home = temporaryFolder(t, 'home');
   const one = release(t, '1.0.0', { 'edited.md': 'one', 'parts/old.md': 'one', 'step.md': 'one' });
   const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'new/new.md': 'two' });
-  assert.ok(previewThenRun(one, home, 'install').includes('  create  skills/ruta/SKILL.md'));
+  assert.ok((await previewThenRun(one, home, 'install')).includes('  create  skills/ruta/SKILL.md'));
   write(home, `${RUTA}/edited.md`, 'my edit');
-  assert.ok(previewThenRun(two, home, 'install').includes('  keep    skills/ruta/edited.md'));
-  assert.deepEqual(previewThenRun(two, home, 'install'), ['  keep    skills/ruta/edited.md']);
-  assert.ok(previewThenRun(two, home, 'uninstall').includes('  keep    skills/ruta/edited.md'));
+  assert.ok((await previewThenRun(two, home, 'install')).includes('  keep    skills/ruta/edited.md'));
+  assert.deepEqual(await previewThenRun(two, home, 'install'), ['  keep    skills/ruta/edited.md']);
+  assert.ok((await previewThenRun(two, home, 'uninstall')).includes('  keep    skills/ruta/edited.md'));
 });
 
 test('a preview reports conflicts with the failure code of the real run', (t) => {
@@ -376,35 +377,46 @@ test('the way to recover from a damaged record works', (t) => {
   assert.deepEqual(Object.keys(snapshot(home)), Object.keys(installed));
 });
 
+/** How many interruptions run at the same time. */
+const AT_ONCE = 8;
+
 /**
  * Interrupts a command at each of its changes on disk, in a new copy of the same home every time,
- * and hands over what each interruption left.
+ * and hands over what each interruption left. Several run at once, because each starts processes.
  */
-function interruptEverywhere(t, clone, prepare, command, check) {
+async function interruptEverywhere(t, clone, prepare, command, check) {
   const prepared = temporaryFolder(t, 'home');
   prepare(prepared);
-  for (let step = 1; ; step += 1) {
+
+  /** False when the command finished before this change. */
+  const interruptAt = async (step) => {
     const home = temporaryFolder(t, 'home');
     copy(prepared, home);
-    const { code, stderr } = runInterrupted(t, clone, home, [command], step);
+    const { code, stderr } = await runInterrupted(t, clone, home, [command], step);
     if (code !== INTERRUPTED) {
       assert.equal(code, 0, stderr);
       assert.ok(step > 5, 'the command was interrupted several times');
-      return;
+      return false;
     }
     try {
-      check(home);
+      await check(home);
     } catch (error) {
       error.message = `${command} interrupted at change ${step}: ${error.message}`;
       throw error;
     }
+    return true;
+  };
+
+  for (let first = 1; ; first += AT_ONCE) {
+    const steps = Array.from({ length: AT_ONCE }, (_, index) => first + index);
+    if ((await Promise.all(steps.map(interruptAt))).includes(false)) return;
   }
 }
 
-function assertStatusTellsInterruption(clone, home) {
+async function assertStatusTellsInterruption(clone, home) {
   const text = snapshot(home)[RECORD];
   if (text && JSON.parse(text).state === 'complete') return;
-  const status = run(clone, home, ['status']);
+  const status = await runAsync(clone, home, ['status']);
   assert.equal(status.code, 0, status.stderr);
   assert.match(status.stdout, /interrupted/);
 }
@@ -425,36 +437,36 @@ const homes = {
   },
 };
 for (const [name, prepare] of Object.entries(homes)) {
-  test(`after an interrupted installation in ${name}, installing again repairs it`, (t) => {
+  test(`after an interrupted installation in ${name}, installing again repairs it`, async (t) => {
     const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const clean = temporaryFolder(t, 'home');
     prepare(clean);
     const before = snapshot(clean);
     run(clone, clean, ['install']);
 
-    interruptEverywhere(t, clone, prepare, 'install', (home) => {
+    await interruptEverywhere(t, clone, prepare, 'install', async (home) => {
       if (isBarelyStarted(home, before)) return;
-      assertStatusTellsInterruption(clone, home);
-      previewThenRun(clone, home, 'install');
+      await assertStatusTellsInterruption(clone, home);
+      await previewThenRun(clone, home, 'install');
       assert.deepEqual(snapshot(home), snapshot(clean));
-      run(clone, home, ['uninstall']);
+      await runAsync(clone, home, ['uninstall']);
       assert.deepEqual(snapshot(home), before);
     });
   });
 
-  test(`after an interrupted installation in ${name}, uninstalling restores it`, (t) => {
+  test(`after an interrupted installation in ${name}, uninstalling restores it`, async (t) => {
     const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const untouched = temporaryFolder(t, 'home');
     prepare(untouched);
 
-    interruptEverywhere(t, clone, prepare, 'install', (home) => {
+    await interruptEverywhere(t, clone, prepare, 'install', async (home) => {
       if (isBarelyStarted(home, snapshot(untouched))) return;
-      previewThenRun(clone, home, 'uninstall');
+      await previewThenRun(clone, home, 'uninstall');
       assert.deepEqual(snapshot(home), snapshot(untouched));
     });
   });
 
-  test(`after an interrupted removal in ${name}, uninstalling again finishes it`, (t) => {
+  test(`after an interrupted removal in ${name}, uninstalling again finishes it`, async (t) => {
     const clone = release(t, '1.0.0', { 'step.md': 'one' });
     const untouched = temporaryFolder(t, 'home');
     prepare(untouched);
@@ -463,17 +475,17 @@ for (const [name, prepare] of Object.entries(homes)) {
       run(clone, home, ['install']);
     };
 
-    interruptEverywhere(t, clone, installed, 'uninstall', (home) => {
+    await interruptEverywhere(t, clone, installed, 'uninstall', async (home) => {
       // Only the configuration folder may be left, and then nothing says who created it.
       if (Object.keys(snapshot(home)).length === 1) return;
-      assertStatusTellsInterruption(clone, home);
-      previewThenRun(clone, home, 'uninstall');
+      await assertStatusTellsInterruption(clone, home);
+      await previewThenRun(clone, home, 'uninstall');
       assert.deepEqual(snapshot(home), snapshot(untouched));
     });
   });
 }
 
-test('after an interrupted removal, installing again repairs it', (t) => {
+test('after an interrupted removal, installing again repairs it', async (t) => {
   const clone = release(t, '1.0.0', { 'step.md': 'one' });
   const installed = (home) => {
     homes['a home with other files'](home);
@@ -482,13 +494,13 @@ test('after an interrupted removal, installing again repairs it', (t) => {
   const clean = temporaryFolder(t, 'home');
   installed(clean);
 
-  interruptEverywhere(t, clone, installed, 'uninstall', (home) => {
-    previewThenRun(clone, home, 'install');
+  await interruptEverywhere(t, clone, installed, 'uninstall', async (home) => {
+    await previewThenRun(clone, home, 'install');
     assert.deepEqual(snapshot(home), snapshot(clean));
   });
 });
 
-test('after an interrupted update, the same, a newer, or the older version repairs it', (t) => {
+test('after an interrupted update, the same, a newer, or the older version repairs it', async (t) => {
   const one = release(t, '1.0.0', { 'edited.md': 'one', 'old.md': 'one', 'step.md': 'one' });
   const two = release(t, '2.0.0', { 'edited.md': 'two', 'step.md': 'two', 'parts/new.md': 'two' });
   const three = release(t, '3.0.0', { 'edited.md': 'three', 'step.md': 'three' });
@@ -504,14 +516,14 @@ test('after an interrupted update, the same, a newer, or the older version repai
     expected[`${RUTA}/edited.md`] = 'my edit';
     delete expected[RECORD];
 
-    interruptEverywhere(t, two, prepare, 'install', (home) => {
-      const steps = previewThenRun(next, home, 'install');
+    await interruptEverywhere(t, two, prepare, 'install', async (home) => {
+      const steps = await previewThenRun(next, home, 'install');
       const kept = steps.filter((line) => line.startsWith('  keep'));
       assert.deepEqual(kept, ['  keep    skills/ruta/edited.md']);
       const { [RECORD]: record, ...files } = snapshot(home);
       assert.deepEqual(files, expected);
       assert.equal(JSON.parse(record).state, 'complete');
-      run(next, home, ['uninstall']);
+      await runAsync(next, home, ['uninstall']);
       assert.deepEqual(Object.keys(snapshot(home)), [
         '.claude',
         '.claude/skills',
@@ -525,11 +537,11 @@ test('after an interrupted update, the same, a newer, or the older version repai
 /** The files that a run writes first and renames into place when they are complete. */
 const TEMPORARY = [`${RECORD}.harness-tmp`, `${RUTA}/SKILL.md.harness-tmp`];
 
-test('an interrupted run leaves its temporary files only beside their targets', (t) => {
+test('an interrupted run leaves its temporary files only beside their targets', async (t) => {
   const clone = release(t, '1.0.0', {});
   const left = new Set();
 
-  interruptEverywhere(t, clone, homes['a new home'], 'install', (home) => {
+  await interruptEverywhere(t, clone, homes['a new home'], 'install', (home) => {
     for (const [name, content] of Object.entries(snapshot(home))) {
       if (content !== '<folder>') left.add(name);
     }
@@ -539,7 +551,7 @@ test('an interrupted run leaves its temporary files only beside their targets', 
 });
 
 for (const target of TEMPORARY) {
-  test(`a file of the person with the name of a temporary file is safe: ${target}`, (t) => {
+  test(`a file of the person with the name of a temporary file is safe: ${target}`, async (t) => {
     const clone = temporaryClone(t);
     const home = temporaryFolder(t, 'home');
     write(home, target, 'Mine');
@@ -556,7 +568,7 @@ for (const target of TEMPORARY) {
     run(clone, home, ['install']);
     write(home, target, 'Mine');
     assert.ok(assertStops(clone, home, ['install']).includes(shown));
-    previewThenRun(clone, home, 'uninstall');
+    await previewThenRun(clone, home, 'uninstall');
     assert.deepEqual(snapshot(home), before);
   });
 }
@@ -605,11 +617,11 @@ test('files behind a link that replaced an installed folder are not ours', (t) =
   assert.equal(snapshot(home)[RUTA], '<link>');
 });
 
-test('a temporary file behind a link that replaced an installed folder is not ours', (t) => {
+test('a temporary file behind a link that replaced an installed folder is not ours', async (t) => {
   const clone = release(t, '1.0.0', {});
   let found = 0;
 
-  interruptEverywhere(t, clone, homes['a new home'], 'install', (home) => {
+  await interruptEverywhere(t, clone, homes['a new home'], 'install', async (home) => {
     if (!snapshot(home)[`${RUTA}/SKILL.md.harness-tmp`]) return;
     found += 1;
     fs.renameSync(path.join(home, RUTA), path.join(home, 'my-copy'));
@@ -617,7 +629,7 @@ test('a temporary file behind a link that replaced an installed folder is not ou
     const copy = snapshot(path.join(home, 'my-copy'));
 
     assertStops(clone, home, ['install']);
-    previewThenRun(clone, home, 'uninstall');
+    await previewThenRun(clone, home, 'uninstall');
     assert.deepEqual(snapshot(path.join(home, 'my-copy')), copy);
   });
   assert.ok(found > 0);
