@@ -44,7 +44,7 @@ It is for a task within one repository that has something open, or a high risk.
    not discuss, a fact that contradicts what you agreed, or a third correction round that did not fix
    everything.
 3. **Review.** With the checks green, a reviewer with a clean context runs each requirement in a disposable
-   copy and tries to break it.
+   copy and tries to break it. In a tool without subagents, the same agent does it, and the request says so.
 4. **Delivery.** You see the result of each requirement and the decisions that the agent took alone. Nothing
    is published without your yes.
 

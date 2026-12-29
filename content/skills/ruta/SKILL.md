@@ -18,27 +18,24 @@ step, and chain the commands that do. Every check still runs, and each one shows
    can say what would change, what depends on it, and what is still undecided. Stay read-only: no
    new or changed files, branches, or commits.
 2. **Recommend.** For a task that is understood and has no high-risk item, recommend the plain
-   agent, give the reason in a few lines, and stop: you changed no files, and the task is the plain
-   agent's. The reason is under "Why no small route" below. If the person still wants a route, go on.
-   For any other task, suggest the route it needs. Either way, cite the files you read and name any
-   high-risk item.
-3. **Ask** which route to take, as a single question, then stop and wait. The small route is no
-   longer offered; the choices are the routes in the table below. Say which one is not available
-   yet. The question also says what will be tested and where: the public interface and the test file,
-   or that there is no behavior to test. That list covers every new or changed behavior, access
-   checks and calls to a database or another service included. Where the project has no test of that
-   kind yet, plan the first one. What is still undecided can change the list later.
+   agent, give the reason in a few lines, and stop without changing files. In
+   [the pilot](https://github.com/danibrunat/harness/issues/17), a route for small tasks cost 1.65
+   times the plain agent, and the measured quality was not better. If the person still wants a route,
+   go on. For any other task, suggest the route it needs. Either way, cite the files you read and
+   name any high-risk item.
+3. **Ask** which route to take, as a single question, then stop and wait. The choices are the routes
+   in the table below. Say which one is not available yet. The question also says what will be tested
+   and where: the public interface and the test file, or that there is no behavior to test. That list
+   covers every new or changed behavior, access checks and calls to a database or another service
+   included. Where the project has no test of that kind yet, plan the first one. What is still
+   undecided can change the list later.
 4. **Follow** the route that the person picks, even if you suggested another. If it is not available
-   yet, stop and let them decide how to continue. After a compaction, or when you resume the work,
-   read the current step's file again first, and memory.md if you have those memory tools. The
-   feature document names the step. If there is none yet, the interview is not over.
+   yet, stop and let them decide how to continue.
 
-## Why no small route
-
-The pilot measured it: three runs with the small route and three with the plain agent, on the same
-task, tool, and model. The small route cost 1.65 times the plain agent, over the limit of 1.5 that
-was set before the runs, and the measured quality was not better. The numbers are in
-[the pilot](https://github.com/danibrunat/harness/issues/17).
+**After a compaction,** or when you resume the work, read again before you go on: the route's file,
+this task's `odd/tasks/<feature>.md`, the file that the route links for the step written there, and
+memory.md if you have those memory tools. If this task has no such document yet, you are still in
+the route's first step.
 
 ## Routes
 
@@ -57,6 +54,8 @@ Read each file when its step begins, not before.
 - **Earlier changes:** before the first edit, run `git status`; if it lists changes that are not
   yours, read [earlier-changes.md](earlier-changes.md): the person's work stays out of your
   commits.
+- **Commits:** one unit of work at a time, with its tests, in the project's style and language. Never
+  skip hooks. If one changes files, check again.
 - **Test first:** [test-first.md](test-first.md), with the check and its three correction rounds.
 - **One risk line:** every change closes with one, as below.
 - **Delivery:** [deliver.md](deliver.md), one question before anything is published.
@@ -67,8 +66,8 @@ The person's yes at the end of the interview closes the questions. From then unt
 and ask only for:
 
 1. a high-risk item from 1 to 5 that was not discussed;
-2. a fact that contradicts what was agreed, such as a task that outgrows its route or a test that
-   already failed;
+2. a fact that contradicts what was agreed, such as a task that outgrows its route, a test that
+   already failed, or a fix that falls outside the task;
 3. a third correction round that did not fix everything.
 
 Before you stop, finish the work that does not depend on the answer. Then say what you found and

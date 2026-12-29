@@ -40,7 +40,7 @@ SOFTWARE.
   - **Origin:** <https://github.com/mattpocock/skills/tree/v1.3.2/skills/productivity/grilling>, file
     `SKILL.md`
   - **Changes:** shortened. The rounds, the recommended answers, and the confirmation stay. Facts are found
-    without a subagent. The preparation, the four points, and the summary were added.
+    without a subagent. The preparation, the points to look at every time, and the summary were added.
 - **[medium.md](medium.md)**
   - **Origin:** <https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/domain-modeling>, file
     `SKILL.md`

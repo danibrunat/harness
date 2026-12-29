@@ -7,8 +7,9 @@ Work in this session. The reviewer in step 5 is the only subagent.
    Write the feature document, as below, and commit it before any code.
 3. **Build.** Read [test-first.md](test-first.md) and take one task at a time. When a task is finished, tick
    it, add to the log what it left to tell, and commit it all together: code, tests, and document.
-4. **Check,** as test-first.md says. No reviewer starts before it is green. Commit what it changed: the
-   reviewer sees only commits.
+4. **Check,** as test-first.md says, and look in the whole diff for a high-risk item that was not discussed.
+   No reviewer starts before the check ends as that file requires. Commit what it changed: the reviewer sees
+   only commits.
 5. **Review,** as below.
 6. **Deliver.** Write the result of the review in the document and commit it. Then read
    [deliver.md](deliver.md). For this route:
@@ -26,7 +27,7 @@ Work in this session. The reviewer in step 5 is the only subagent.
 # <Feature>
 
 Goal: <one line>
-Base: <branch and commit>
+Base: <the commit where this task starts>
 Step: <record, build, check, review, or deliver>
 
 ## Requirements
@@ -58,8 +59,9 @@ Step: <record, build, check, review, or deliver>
 
 Start one subagent with a clean context, not a copy of this conversation. Tell it to read
 [review.md](review.md), giving the full path, and do not read that file yourself. Give it only facts: the
-repository, the feature document, the base commit, the commit to review, and the command of the check. Leave
-out your summary, your doubts, and what you already tested.
+repository, the feature document, the base commit, the commit to review, the command of the check, and any
+earlier failure that the person decided to leave. Leave out your summary, your doubts, and what you already
+tested.
 
 If your tool cannot start one, or it does not finish, follow review.md yourself. The request then says that
 there was no independent reviewer.
@@ -67,13 +69,13 @@ there was no independent reviewer.
 With its report:
 
 - **A finding that blocks** becomes a failing test, and then a fix, as test-first.md says. Fix them all in
-  one batch, run the reviewer's steps and the check again, and write the round in the log. These rounds and
-  the ones of the check share the same three. After the third, log your next idea before you ask.
-- **A finding without steps that you can repeat** does not block. If you repeat them and it does not
-  happen, say so in the log.
+  one batch, run the check again, and write the round in the log. If no test can hold a finding, repeat the
+  reviewer's steps in a new copy like theirs. These rounds and the ones of the check share the same three.
+  After the third, log your next idea before you ask.
+- **A finding that you cannot repeat** does not block. Say so in the log, and at delivery.
 - **Advice** is reported, not followed, with one exception: fix a breach of the project's written standards
   when the fix changes no behavior, and run the check again.
 
 ---
 
-Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/domain-modeling) v1.3.2 (MIT). Changes: only the test for what counts as a lasting decision, reworded.
+Adapted from [mattpocock/skills](https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/domain-modeling) v1.3.2 (MIT). Changes: listed in the notices.
