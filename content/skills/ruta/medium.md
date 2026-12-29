@@ -28,6 +28,7 @@ Work in this session. The reviewer in step 5 is the only subagent.
 
 Goal: <one line>
 Base: <the commit where this task starts>
+Check: <its command, and any earlier failure that the person decided to leave>
 Step: <record, build, check, review, or deliver>
 
 ## Requirements
@@ -59,9 +60,8 @@ Step: <record, build, check, review, or deliver>
 
 Start one subagent with a clean context, not a copy of this conversation. Tell it to read
 [review.md](review.md), giving the full path, and do not read that file yourself. Give it only facts: the
-repository, the feature document, the base commit, the commit to review, the command of the check, and any
-earlier failure that the person decided to leave. Leave out your summary, your doubts, and what you already
-tested.
+repository, the feature document, the base commit, the commit to review, and the document's `Check` line.
+Leave out your summary, your doubts, and what you already tested.
 
 If your tool cannot start one, or it does not finish, follow review.md yourself. The request then says that
 there was no independent reviewer.
