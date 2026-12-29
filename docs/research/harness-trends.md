@@ -127,7 +127,7 @@ The same three independent modules took 989 s when the workers were launched one
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Fixed context        | **Take.** Commands only, nothing always loaded                                                                         |
 | Delegation           | **Take.** A named reason is required, never size alone                                                                 |
-| Review by running    | **Proposed.** Tests first, then each requirement checked with real runs                                                |
+| Review by running    | **Take.** Tests first, then each requirement checked with real runs. In the medium route, not measured yet             |
 | Correction rounds    | **Differ.** We stop at three and ask. Theirs has no cap, and they state that its extra cost has not been measured       |
 | Reviews and consent  | **Differ.** The person still approves what gets published                                                              |
 | Apps, voice, phone   | **Leave.** Agent vendors build these, and they are not a workflow                                                      |
