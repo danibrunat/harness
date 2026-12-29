@@ -5,8 +5,12 @@ Work in this session. The reviewer in step 5 is the only subagent.
 1. **Interview.** Read [interview.md](interview.md) and follow it until the person says yes.
 2. **Record.** If HEAD is the base branch or is detached, create a branch, named like the project's others.
    Write the feature document, as below, and commit it before any code.
-3. **Build.** Read [test-first.md](test-first.md) and take one task at a time. When a task is finished, tick
-   it, add to the log what it left to tell, and commit it all together: code, tests, and document.
+3. **Build.** Read [test-first.md](test-first.md) and take one task at a time. Inside a task, run only the
+   test files that it adds or changes and, when it changes code that something else already uses, the test
+   files of that too. The whole suite, the types, and the lint wait for step 4, where they run once for all
+   the tasks. When the task's tests are green, close it with one edit of the document, which ticks it and
+   adds to the log what it left to tell, and one command that stages and commits it all together: code,
+   tests, and document.
 4. **Check,** as test-first.md says, and look in the whole diff for a high-risk item that was not discussed.
    No reviewer starts before the check ends as that file requires. Commit what it changed: the reviewer sees
    only commits.
