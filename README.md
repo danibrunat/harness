@@ -2,11 +2,12 @@
 
 A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and Antigravity.
 
-> **Status: early.** You can install `/ruta` in Claude Code. It reads your code, suggests a route, and
-> waits for your choice. The small route goes from your task to a pull or merge request on GitHub or
-> GitLab. The medium and large routes, `/relevo`, and the other tools are not built yet.
-> No route has been measured with a real agent yet: that is the
-> [next step](https://github.com/danibrunat/harness/issues/17), before any other route is built. The
+> **Status: early.** You can install `/ruta` in Claude Code. It reads your code and recommends how to
+> take the task. **For a small task — understood, with no high risk — use the plain agent:** in the
+> [pilot](https://github.com/danibrunat/harness/issues/17), the small route cost 1.65 times the plain
+> agent and the measured quality was not better, so it is no longer offered. While the medium route
+> is not built ([#10](https://github.com/danibrunat/harness/issues/10)), **no route can be run yet.**
+> `/relevo` and the other tools are not built either. The
 > [spec](https://github.com/danibrunat/harness/issues/3) has the full design.
 
 ## Install
@@ -92,13 +93,14 @@ This is the full design, not only what works today.
 Clone it once, install it once, and call it when you want it. It adds commands, not rules that are
 always loaded, so it costs close to nothing until you use it.
 
-For each task, the harness suggests a route and you choose:
+A small task — the change is understood and low risk — goes to the plain agent, not to a route:
+that is what the [pilot](https://github.com/danibrunat/harness/issues/17) concluded. For any other
+task, the harness suggests a route and you choose:
 
-| Route  | When                                                     | Flow                                            |
-| ------ | -------------------------------------------------------- | ----------------------------------------------- |
-| Small  | The change is understood and low risk                    | Failing test, code, suite                       |
-| Medium | Something is still open, within one repository           | Interview, feature document, TDD, code review   |
-| Large  | It crosses repositories or splits into parallel tickets  | Interview, spec, tickets, TDD, code review      |
+| Route  | When                                                    | Flow                                          |
+| ------ | ------------------------------------------------------- | --------------------------------------------- |
+| Medium | Something is still open, within one repository          | Interview, feature document, TDD, code review |
+| Large  | It crosses repositories or splits into parallel tickets | Interview, spec, tickets, TDD, code review    |
 
 ## Project settings (optional)
 
@@ -134,7 +136,7 @@ after your yes and gives you the text to paste.
   tried and did not work. The request states them.
 - **You open the door.** The agent asks before it opens a pull or merge request, and never merges.
 - **Work survives a switch.** The medium and large routes write progress down, so another account or tool
-  can continue it. A small task writes no document.
+  can continue it.
 - **Tokens are a budget.** The default profile is meant for entry-level plans.
 
 ## Staying current

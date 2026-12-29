@@ -11,8 +11,7 @@ GLM-5.3 ([results](https://github.com/danibrunat/harness/issues/17)). Where it s
 | --- | --- | --- |
 | Steps load one at a time, only when they begin | Every task pays for text that it does not use | Outside: with less fixed context, two small tasks got faster and cheaper, with the same test results. Measured with GPT models. Pilot: the delivery rules and the settings were read before the first test, in three of three runs |
 | The person picks the route, after a read-only look | More process than the task needs, or files written on a wrong guess | No observed failure yet |
-| Stop and ask when the task grows or shows a new risk | A costly change goes through the light route unnoticed | No observed failure yet |
-| No subagents and no documents in a small task | A small task costs clearly more than with the plain agent | Outside: one agent matched or beat several, usually at lower cost |
+| A small task goes to the plain agent | A small task costs clearly more than with the plain agent, for no better quality | Pilot: 1.65 times the cost, over the limit of 1.5 that was set before the runs; no run failed a check, and a later review found defects on both sides |
 | See a new test fail before writing the code | A test that proves nothing | No observed failure yet |
 | Plan a test for every behavior, even the first of its kind in the project, and name a behavior as untested only after trying | An access check stays without a test, because the project has no similar one | Pilot: three of three runs. The plain agent wrote that test in two of three. With this rule, two of two runs tested the access check. Neither tried to test its database queries, for the same reason. The first closed with `Risk: none`; the second, with item 6 reworded, named them before the route was picked and in the risk line |
 | Add a missing test without asking | A question that the person did not need to answer | Pilot: one of three runs |

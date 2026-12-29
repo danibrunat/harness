@@ -7,7 +7,8 @@ from `harness.json`, at the project's root. If it is missing, invalid, or lacks 
 Steps 1 to 3 fit in one or two calls: the branch and the commits chained, and the way out beside them.
 
 1. **Branch.** Only if HEAD is the base branch or is detached, create one, named like the project's others.
-2. **Commit** one unit of work at a time, with its tests, and only what you changed for the task.
+2. **Commit** one unit of work at a time, with its tests, and only what you changed for the task,
+   keeping [earlier changes](earlier-changes.md) out.
    Commits, title, and description follow the project's style and language, not the conversation's.
    Never skip hooks. If one changes files, check again.
 3. **Look at the way out:** `git remote`, `git fetch <remote>`, and
@@ -27,7 +28,7 @@ Steps 1 to 3 fit in one or two calls: the branch and the commits chained, and th
 6. **Publish** only after a yes to what they last saw. An answer that only fills a blank or corrects a
    value that you showed as a guess needs no new question, unless it changes the commits or the content.
    Any other change does, with its result. If it touches the project's files, it is a new requirement:
-   take it through every step of [small.md](small.md) first.
+   take it through [test-first.md](test-first.md) and its check first.
 
 ## Publish
 

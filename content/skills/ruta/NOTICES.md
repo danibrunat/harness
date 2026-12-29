@@ -34,8 +34,8 @@ SOFTWARE.
 - **Version:** v1.3.2, commit `d1478fcb140db0b93c0c8df17bcfd311844749d0`
 - **Changes:** rewritten as one short file. The code examples, the advice on designing interfaces, and
   the references to other skills were removed. The place of the tests is agreed before the file is
-  read. The rules for kept behavior, failing checks, and correction rounds, and the exception for a
-  change with no behavior, were added.
+  read. The rules for kept behavior, failing checks, and correction rounds, the exception for a
+  change with no behavior, and the check of the whole suite were added.
 - **License:**
 
 MIT License

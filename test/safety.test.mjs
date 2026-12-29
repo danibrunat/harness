@@ -157,6 +157,26 @@ test('updating keeps an edited file that the new version no longer has', (t) => 
   }
 });
 
+test('updating from a version with the small route removes it, and an edited file stays', (t) => {
+  // The last version that offered the small route: this content, plus its step file.
+  const before = temporaryClone(t);
+  write(before, 'content/skills/ruta/small.md', '# Small route\n\nThe route that the pilot measured.\n');
+  const home = temporaryFolder(t, 'home');
+  run(before, home, ['install']);
+  write(home, `${RUTA}/memory.md`, 'my edit');
+
+  const result = run(temporaryClone(t), home, ['install']);
+
+  assert.equal(result.code, 0, result.stderr);
+  assert.match(result.stdout, /remove +skills\/ruta\/small\.md/);
+  assert.match(result.stdout, /keep +skills\/ruta\/memory\.md/);
+  const fresh = temporaryFolder(t, 'home');
+  run(temporaryClone(t), fresh, ['install']);
+  const expected = snapshot(fresh);
+  expected[`${RUTA}/memory.md`] = 'my edit';
+  assert.deepEqual(snapshot(home), expected, 'the same as a new installation, plus the edit');
+});
+
 test('installing again writes a file that the person deleted', (t) => {
   const clone = temporaryClone(t);
   const home = temporaryFolder(t, 'home');
