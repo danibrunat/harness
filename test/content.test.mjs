@@ -116,27 +116,36 @@ test('license notices are installed with the content', (t) => {
   const license = fileURLToPath(new URL('../LICENSE', import.meta.url));
   // A clone made before .gitattributes existed may still have Windows line endings.
   const own = fs.readFileSync(license, 'utf8').replaceAll('\r\n', '\n').trim();
-  const reused = own.replace(/^Copyright .*$/m, 'Copyright (c) 2026 Matt Pocock');
+  // The reused projects have the same license, each with its own copyright line.
+  const reused = {
+    'mattpocock/skills': 'Copyright (c) 2026 Matt Pocock',
+    'Gentle AI': 'Copyright (c) 2025 Gentleman Programming',
+  };
 
   const notices = installedFiles(t)['skills/ruta/NOTICES.md'];
 
   assert.ok(notices?.includes(own), 'the license of the harness is there');
-  assert.ok(notices.includes(reused), 'the license of mattpocock/skills is there');
+  for (const [project, copyright] of Object.entries(reused)) {
+    const license = own.replace(/^Copyright .*$/m, copyright);
+    assert.ok(notices.includes(license), `the license of ${project} is there`);
+  }
 });
 
-test('every adapted file records its origin, and the notices list the same files', (t) => {
+test('every adapted file records its origins, and the notices list the same files', (t) => {
   const files = installedFiles(t);
   const notices = 'skills/ruta/NOTICES.md';
 
   // Adapted from [project](address) version (license). Changes: ...
-  const origin = /^Adapted from \[[^\]]+\]\((https:[^)]+)\) (v[\d.]+) \(([\w.-]+)\)\. Changes: \S/m;
-  const adapted = Object.keys(files).filter((name) => origin.test(files[name]));
+  const origin = /^Adapted from \[[^\]]+\]\((https:[^)]+)\) (v[\d.]+) \(([\w.-]+)\)\. Changes: \S/gm;
+  const adapted = Object.keys(files).filter((name) => files[name].match(origin));
 
   assert.ok(adapted.length > 0, 'at least one file is adapted');
-  assert.deepEqual(references(files, notices).sort(), adapted.sort());
+  const listed = new Set(references(files, notices));
+  assert.deepEqual([...listed].sort(), adapted.sort());
   for (const name of adapted) {
-    const [, address, version] = files[name].match(origin);
-    assert.ok(files[notices].includes(address), `${name}: ${address}`);
-    assert.ok(files[notices].includes(version), `${name}: ${version}`);
+    for (const [, address, version] of files[name].matchAll(origin)) {
+      assert.ok(files[notices].includes(address), `${name}: ${address}`);
+      assert.ok(files[notices].includes(version), `${name}: ${version}`);
+    }
   }
 });

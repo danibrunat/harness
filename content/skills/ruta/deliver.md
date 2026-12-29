@@ -7,10 +7,9 @@ from `harness.json`, at the project's root. If it is missing, invalid, or lacks 
 Steps 1 to 3 fit in one or two calls: the branch and the commits chained, and the way out beside them.
 
 1. **Branch.** Only if HEAD is the base branch or is detached, create one, named like the project's others.
-2. **Commit** one unit of work at a time, with its tests, and only what you changed for the task,
-   keeping [earlier changes](earlier-changes.md) out.
-   Commits, title, and description follow the project's style and language, not the conversation's.
-   Never skip hooks. If one changes files, check again.
+2. **Commit** what is left, as the command says, and only what you changed for the task, keeping
+   [earlier changes](earlier-changes.md) out. The title and the description also follow the project's
+   style and language, not the conversation's.
 3. **Look at the way out:** `git remote`, `git fetch <remote>`, and
    `gh auth status --active --hostname <host>` or `glab auth status --hostname <host>`. Read
    [publish-cases.md](publish-cases.md) if there is not exactly one remote, `<remote>/<branch>` already

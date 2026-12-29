@@ -3,10 +3,15 @@
 A small, opt-in workflow for coding agents: Claude Code, Codex, OpenCode, and Antigravity.
 
 > **Status: early.** You can install `/ruta` in Claude Code. It reads your code and recommends how to
-> take the task. **For a small task — understood, with no high risk — use the plain agent:** in the
-> [pilot](https://github.com/danibrunat/harness/issues/17), the small route cost 1.65 times the plain
-> agent and the measured quality was not better, so it is no longer offered. While the medium route
-> is not built ([#10](https://github.com/danibrunat/harness/issues/10)), **no route can be run yet.**
+> take the task:
+>
+> - **Small task** (understood, with no high risk): use the plain agent. In the
+>   [pilot](https://github.com/danibrunat/harness/issues/17), the small route cost 1.65 times the plain
+>   agent and the measured quality was not better, so it is no longer offered.
+> - **Medium task:** **the medium route can be run.** What it costs and what it adds is not measured yet
+>   ([#10](https://github.com/danibrunat/harness/issues/10)).
+> - **Large task:** its route is not built yet.
+>
 > `/relevo` and the other tools are not built either. The
 > [spec](https://github.com/danibrunat/harness/issues/3) has the full design.
 
@@ -27,6 +32,21 @@ Then, in Claude Code:
 ```text
 /ruta <describe your task>
 ```
+
+### The medium route
+
+It is for a task within one repository that has something open, or a high risk.
+
+1. **Interview.** The agent finds the facts and asks you only for decisions, in rounds, each with a
+   recommended answer. It writes nothing until you confirm its summary.
+2. **Work.** It creates a branch and commits a feature document at `odd/tasks/<feature>.md`, with the
+   requirements, the tasks, and a log. Then it builds test first. It stops only for a high risk that you did
+   not discuss, a fact that contradicts what you agreed, or a third correction round that did not fix
+   everything.
+3. **Review.** With the checks green, a reviewer with a clean context runs each requirement in a disposable
+   copy and tries to break it. In a tool without subagents, the same agent does it, and the request says so.
+4. **Delivery.** You see the result of each requirement and the decisions that the agent took alone. Nothing
+   is published without your yes.
 
 ### Recommended: add Engram
 
@@ -97,10 +117,10 @@ A small task — the change is understood and low risk — goes to the plain age
 that is what the [pilot](https://github.com/danibrunat/harness/issues/17) concluded. For any other
 task, the harness suggests a route and you choose:
 
-| Route  | When                                                    | Flow                                          |
-| ------ | ------------------------------------------------------- | --------------------------------------------- |
-| Medium | Something is still open, within one repository          | Interview, feature document, TDD, code review |
-| Large  | It crosses repositories or splits into parallel tickets | Interview, spec, tickets, TDD, code review    |
+| Route  | When                                                                     | Flow                                          |
+| ------ | ------------------------------------------------------------------------ | --------------------------------------------- |
+| Medium | Something is still open, or there is a high risk, within one repository  | Interview, feature document, TDD, code review |
+| Large  | It crosses repositories or splits into parallel tickets                  | Interview, spec, tickets, TDD, code review    |
 
 ## Project settings (optional)
 
