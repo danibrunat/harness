@@ -14,8 +14,8 @@ Work in this session. The reviewer in step 5 is the only subagent.
 6. **Deliver.** Write the result of the review in the document and commit it. Then read
    [deliver.md](deliver.md). For this route:
    - the description also has the result of each requirement, the standards apart, and what is not verified;
-   - the question also lists the decisions that you took alone, with their reasons, and the reviewer's
-     advice that you did not follow;
+   - the question, or your last message when there is nothing to publish, also lists the decisions that you
+     took alone, with their reasons, and the reviewer's advice that you did not follow;
    - a change that the person asks for there goes in the document first, in their words. It is "not
      verified" unless a reviewer runs it.
 
@@ -48,8 +48,8 @@ Step: <record, build, check, review, or deliver>
 
 - **Exact words:** texts, error messages, numbers, and examples stay as the person wrote them, in their
   language, in quotes. Leave out only secrets and personal data, and say that you did.
-- **Up to date:** `Step` changes when a step begins. Someone who reads only this file and the branch can
-  continue the work.
+- **Up to date:** `Step` changes in the file when a step begins, and goes in the next commit, not in one of
+  its own. Someone who reads only this file and the branch can continue the work.
 - **Terms and lasting decisions** go in the project's own glossary and decision records, in their format,
   in the same commit as the work that brings them. A lasting decision is hard to undo, surprising without
   its reason, and chosen among real options. If the project has no such place, they stay in the log: do not

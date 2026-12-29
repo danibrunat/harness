@@ -87,4 +87,4 @@ A mistake is hard to detect, hard to undo, or reaches beyond the change:
 5. delivery, dependencies, or environment;
 6. behavior left without a test, whatever the reason.
 
-Every change closes with one risk line: `Risk: <the item, and why>` or `Risk: none`.
+Every change closes with one risk line: `Risk: <each item, and why>` or `Risk: none`.
