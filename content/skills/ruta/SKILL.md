@@ -1,6 +1,6 @@
 ---
 name: ruta
-description: Reads the code for a task and recommends how to take it: the plain agent for a small task, or the route a bigger one needs.
+description: "Reads the code for a task and recommends how to take it: the plain agent for a small task, or the route a bigger one needs."
 argument-hint: "<task>"
 disable-model-invocation: true
 ---

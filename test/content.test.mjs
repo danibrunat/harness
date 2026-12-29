@@ -57,6 +57,17 @@ test('every command starts only when the person calls it', (t) => {
   }
 });
 
+test('every value in the headers is YAML that a tool can read', (t) => {
+  for (const { name, settings } of installedCommands(t)) {
+    for (const [key, value] of Object.entries(settings)) {
+      // A plain scalar cannot hold ": " or end with ":", and a quoted one has to be whole.
+      const plain = !value.includes(': ') && !value.endsWith(':');
+      const quoted = /^("[^"]*"|'[^']*')$/.test(value);
+      assert.ok(plain || quoted, `${name}: "${key}: ${value}" is not a value YAML accepts`);
+    }
+  }
+});
+
 test('every reference inside the installed content points to an installed file', (t) => {
   const files = installedFiles(t);
 
