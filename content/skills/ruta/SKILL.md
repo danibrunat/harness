@@ -23,8 +23,11 @@ step, and chain the commands that do. Every check still runs, and each one shows
    needs. Either way, cite the files you read and name any high-risk item.
 3. **Ask** which route to take, as a single question, then stop and wait. The small route is no
    longer offered; the choices are the routes in the table below. Say which of them are not
-   available yet, and that no route can be run until one is. If the person picks one, stop and let
-   them decide how to continue.
+   available yet, and that no route can be run until one is. The question also says what will be
+   tested and where: the public interface and the test file, or that there is no behavior to test.
+   That list covers every new or changed behavior, access checks and calls to a database or another
+   service included. Where the project has no test of that kind yet, plan the first one. If the
+   person picks a route, stop and let them decide how to continue.
 
 ## Why no small route
 
@@ -49,7 +52,8 @@ No route can be run yet, so none of these is read for a task today. When one can
 follows:
 
 - **Test first:** [test-first.md](test-first.md), with the check and its three correction rounds.
-- **Earlier changes:** [earlier-changes.md](earlier-changes.md) keeps the person's work out of the
+- **Earlier changes:** before the first edit, run `git status`; if it lists changes that are not
+  yours, read [earlier-changes.md](earlier-changes.md): the person's work stays out of your
   commits.
 - **One risk line:** every change closes with one, as below.
 - **Delivery:** [deliver.md](deliver.md), one question before anything is published.
