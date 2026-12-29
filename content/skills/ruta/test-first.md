@@ -27,6 +27,14 @@ There are two exceptions, and you name them when you close the task:
 - For code that calls a database or another service, it replaces that service's client. It checks what the
   code sends (filters, order, limits) and what it does with the answer and with an error.
 
+## The check
+
+The check runs after the last requirement, before the work is delivered or reviewed. Look in the
+diff for a behavior without its test, and add the test without asking. Then run `verify` from
+`harness.json`, at the project's root. Without it, run every check that the project's CI requires
+and that can run here, or the whole suite if there is no CI. It must end green, except for an
+earlier failure that the person decided to leave.
+
 ## When a check fails
 
 - Fix the cause. A failing test is never skipped, weakened, or accepted. If it already failed before
