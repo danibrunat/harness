@@ -33,9 +33,9 @@ step, and chain the commands that do. Every check still runs, and each one shows
    yet, stop and let them decide how to continue.
 
 **After a compaction,** or when you resume the work, read again before you go on: the route's file,
-this task's `odd/tasks/<feature>.md`, the file that the route links for the step written there, and
-memory.md if you have those memory tools. If this task has no such document yet, you are still in
-the route's first step.
+this task's `odd/tasks/<feature>.md`, the file that the route tells you to read for the step written
+there, if any, and memory.md if you have those memory tools. If this task has no such document yet,
+you are still in the route's first step.
 
 ## Routes
 
