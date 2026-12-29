@@ -30,6 +30,7 @@ Goal: <one line>
 Base: <the commit where this task starts>
 Check: <its command, and any earlier failure that the person decided to leave>
 Step: <record, build, check, review, or deliver>
+Resume: after a compaction, read the `ruta` skill and its `medium.md` again before going on.
 
 ## Requirements
 
@@ -48,9 +49,13 @@ Step: <record, build, check, review, or deliver>
 ```
 
 - **Exact words:** texts, error messages, numbers, and examples stay as the person wrote them, in their
-  language, in quotes. Leave out only secrets and personal data, and say that you did.
+  language, in quotes, except for private details.
+- **Private details** are replaced with a neutral word, because the document is committed: secrets, personal
+  data, and whatever the project's rules keep out. Unless you know that the repository is private, also the
+  names of clients and employers, and internal addresses. The log says that something was replaced, not what.
 - **Up to date:** `Step` changes in the file when a step begins, and goes in the next commit, not in one of
-  its own. Someone who reads only this file and the branch can continue the work.
+  its own. `Resume` stays as it is: you see it each time you update the document, even if the compaction
+  took the skill's rules away. Someone who reads only this file and the branch can continue the work.
 - **Terms and lasting decisions** go in the project's own glossary and decision records, in their format,
   in the same commit as the work that brings them. A lasting decision is hard to undo, surprising without
   its reason, and chosen among real options. If the project has no such place, they stay in the log: do not

@@ -3,10 +3,13 @@
 Settle everything that is open before the person leaves you to work. Until their yes, stay read-only: no
 files, no branch, no code.
 
-1. **Prepare,** in one step. Read what you have not read yet of the project's written rules, its glossary,
-   its decision records, and the code that the task could follow. Run `git status` and the project's check:
-   `verify` from `harness.json`, or what its CI requires, or the whole suite. A check that already fails, or
-   an earlier change that the task needs or whose file it touches, is a question for now, not for later.
+1. **Prepare,** in as few steps as you can. Read what you have not read yet of the project's written rules,
+   its glossary, its decision records, and the code that the task could follow. Run `git status` and the
+   project's check: `verify` from `harness.json`, or what its CI requires, or the whole suite. Before you
+   run the check, look at what it does: skip any part that rewrites the project's files, or that reaches a
+   database or a service not made for tests, and say in the summary what you did not run. A check that
+   already fails, or an earlier change that the task needs or whose file it touches, is a question for now,
+   not for later.
 2. **List what is open.** Facts are yours to find, in the code, the documents, or the tools. Only decisions
    go to the person. Look at these points every time, and ask only about what applies and has no answer in
    the request or the project:
@@ -24,6 +27,7 @@ files, no branch, no code.
    show it and ask again. If the person does not know, take your recommendation and say so in the summary.
 4. **Confirm.** When nothing is open, show what you both understood:
    - the requirements, with the person's exact texts and examples, and what stays out;
+   - the private details that you will replace in the feature document, if there are any;
    - what will be tested and where, updated from the route question, and the tasks in order;
    - the decisions, the high-risk items included, and then the new terms and the lasting decisions.
 
