@@ -33,8 +33,8 @@ step, and chain the commands that do. Every check still runs, and each one shows
    yet, stop and let them decide how to continue.
 
 **After a compaction,** or when you resume the work, read again before you go on: the route's file,
-this task's `odd/tasks/<feature>.md`, the file that the route tells you to read for the step written
-there, if any, and memory.md if you have those memory tools. If this task has no such document yet,
+this task's `odd/tasks/<feature>.md`, the file that the route tells you to read for the first open line
+of its tasks, if any, and memory.md if you have those memory tools. If this task has no such document yet,
 you are still in the route's first step.
 
 ## Routes
@@ -65,7 +65,8 @@ Read each file when its step begins, not before.
 The person's yes at the end of the interview closes the questions. From then until delivery, stop
 and ask only for:
 
-1. a high-risk item from 1 to 5 that was not discussed;
+1. a high-risk item from 1 to 5 that was not discussed, except a security weakness that a safe option
+   closes;
 2. a fact that contradicts what was agreed, such as a task that outgrows its route, a test that
    already failed, or a fix that falls outside the task;
 3. a third correction round that did not fix everything.
@@ -73,18 +74,21 @@ and ask only for:
 Before you stop, finish the work that does not depend on the answer. Then say what you found and
 what you recommend. Your edits so far stay in place.
 
-Decide anything smaller yourself: prefer the option that is easiest to undo, write it in the log with
-its reason, and list it at delivery.
+Decide anything smaller yourself: prefer the option that is easiest to undo, write it in the document
+with its reason, and list it at delivery. When you find a security weakness on the way, take the safe option
+and list it, without stopping. If that option contradicts what was agreed, it is reason 2.
 
 ## High risk
 
 A mistake is hard to detect, hard to undo, or reaches beyond the change:
 
 1. existing data or irreversible effects;
-2. security;
+2. security, including who can reach data or do something, and personal data that leaves the system;
 3. contracts that others use;
 4. concurrency;
 5. delivery, dependencies, or environment;
 6. behavior left without a test, whatever the reason.
+
+An item counts by what the change touches. A planned test lowers the risk, and the item is still there.
 
 Every change closes with one risk line: `Risk: <each item, and why>` or `Risk: none`.

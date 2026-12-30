@@ -41,6 +41,9 @@ SOFTWARE.
     `SKILL.md`
   - **Changes:** shortened. The rounds, the recommended answers, and the confirmation stay. Facts are found
     without a subagent. The preparation, the points to look at every time, and the summary were added.
+  - **Origin:** <https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/domain-modeling>, file
+    `SKILL.md`
+  - **Changes:** only the use of concrete cases was taken, and limited to access, personal data, and failures.
 - **[medium.md](medium.md)**
   - **Origin:** <https://github.com/mattpocock/skills/tree/v1.3.2/skills/engineering/domain-modeling>, file
     `SKILL.md`
