@@ -65,7 +65,8 @@ Read each file when its step begins, not before.
 The person's yes at the end of the interview closes the questions. From then until delivery, stop
 and ask only for:
 
-1. a high-risk item from 1 to 5 that was not discussed;
+1. a high-risk item from 1 to 5 that was not discussed, except a security weakness that a safe option
+   closes;
 2. a fact that contradicts what was agreed, such as a task that outgrows its route, a test that
    already failed, or a fix that falls outside the task;
 3. a third correction round that did not fix everything.
@@ -82,7 +83,7 @@ and list it, without stopping. If that option contradicts what was agreed, it is
 A mistake is hard to detect, hard to undo, or reaches beyond the change:
 
 1. existing data or irreversible effects;
-2. security: who can reach data or do something, and personal data that leaves the system;
+2. security, including who can reach data or do something, and personal data that leaves the system;
 3. contracts that others use;
 4. concurrency;
 5. delivery, dependencies, or environment;

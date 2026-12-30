@@ -7,13 +7,12 @@ Work in this session. The reviewer in step 5 is the only subagent.
    Write the feature document, as below, and commit it before any code.
 3. **Build.** Read [test-first.md](test-first.md) and take one task at a time. Inside a task, run only the
    test files that it adds or changes and, when it changes code that something else already uses, the test
-   files of that too. Before you close it, run them once more together with the project's type check, if it
-   has one. The whole suite and the lint wait for step 4, where they run once for all the tasks. Then close
-   the task: replace its line in the document with the ticked line and its note, and commit code, tests, and
-   document together. An improvement that the task does not need is a task of its own: propose it at
-   delivery.
-4. **Check,** as test-first.md says. Look in the whole diff for a high-risk item that was not discussed, and
-   for a breach of the project's written rules in the code that you wrote. No reviewer starts before the check
+   files of that too. Before you close it, run the project's type check, if it has one. The whole suite and
+   the lint wait for step 4, where they run once for all the tasks. Then close the task: replace its line in
+   the document with the ticked line and its note, and commit code, tests, and document together. An
+   improvement that the task does not need is a task of its own: propose it at delivery.
+4. **Check,** as test-first.md says. Look in the whole diff for a high-risk item that was not discussed. Fix
+   any breach of the project's written rules in the code that you wrote. No reviewer starts before the check
    ends as that file requires. Close its line like a task's: the reviewer sees only commits.
 5. **Review,** as below.
 6. **Deliver.** Close the review's line with its result. Then read [deliver.md](deliver.md). For this route:
@@ -41,9 +40,7 @@ Resume: after a compaction, read the `ruta` skill and its `medium.md` again. Go 
 
 ## Tasks
 
-- [x] **T1** (R1) <a piece that can be committed on its own, with its tests>
-  Note: <what it left to tell, and what you decided alone, with the reason>
-- [ ] **T2** (R2) <another piece>
+- [ ] **T1** (R1) <a piece that can be committed on its own, with its tests>
 - [ ] **Check**
 - [ ] **Review**
 
@@ -59,7 +56,8 @@ Resume: after a compaction, read the `ruta` skill and its `medium.md` again. Go 
 - **Private details** are replaced with a neutral word, because the document is committed: secrets, personal
   data, and whatever the project's rules keep out. Unless you know that the repository is private, also the
   names of clients and employers, and internal addresses. The log says that something was replaced, not what.
-- **Up to date:** closing a line is one replacement, and it needs no other edit. The first open line says
+- **Up to date:** closing a line is one replacement, and it needs no other edit: tick it, and add under it
+  `Note: <what it left to tell, and what you decided alone, with the reason>`. The first open line says
   where the work is, and when none is open, you deliver. A correction round goes in the note of the line
   where it happened: what failed, what you changed, and the result. `Resume` stays as it is: you see it each
   time you update the document, even if the compaction took the skill's rules away. Someone who reads only
