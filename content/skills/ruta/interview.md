@@ -28,8 +28,21 @@ files, no branch, no code.
      else is open, the interview covers only this.
 
    A choice that is easy to undo and that the person would not notice is yours: leave it for the work.
-3. **Ask in rounds.** One message holds every question that can be answered now, numbered, each with your
-   recommended answer and its reason, worded so that a yes accepts it. Ask about access, personal data, and
+3. **Ask in rounds.** One message holds every question that can be answered now, in this format:
+
+   ```
+   ❓ **Q1** - **<title>**: <question, with its choices if there are any>
+
+   ➡️ <your recommended answer, and its reason>
+
+   ---
+
+   ❓ **Q2** - **<title>**: <question, with its choices if there are any>
+
+   ➡️ <your recommended answer, and its reason>
+   ```
+
+   Word each question so that a yes accepts the recommendation. Ask about access, personal data, and
    failures with a concrete case: "Someone without permission opens this address. What do they see?" A
    question that depends on an open answer waits for the next round. Then stop and wait. If an answer
    contradicts the code or the glossary, show it and ask again. If the person does not know, take your
