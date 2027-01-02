@@ -1,6 +1,6 @@
 # Medium route
 
-Work in this session. The reviewer in step 5 is the only subagent.
+Work in this session. The reviewer in step 5, when the risk asks for one, is the only subagent.
 
 1. **Interview.** Read [interview.md](interview.md) and follow it until the person says yes.
 2. **Record.** If HEAD is the base branch or is detached, create a branch, named like the project's others.
@@ -11,15 +11,24 @@ Work in this session. The reviewer in step 5 is the only subagent.
    the lint wait for step 4, where they run once for all the tasks. Then close the task: replace its line in
    the document with the ticked line and its note, and commit code, tests, and document together. An
    improvement that the task does not need is a task of its own: propose it at delivery.
-4. **Check,** as test-first.md says. Look in the whole diff for a high-risk item that was not discussed. Fix
-   any breach of the project's written rules in the code that you wrote. No reviewer starts before the check
-   ends as that file requires. Close its line like a task's: the reviewer sees only commits.
-5. **Review,** as below.
-6. **Deliver.** Close the review's line with its result. Then read [deliver.md](deliver.md). For this route:
+4. **Check,** as test-first.md says. Fix any breach of the project's written rules in the code that you wrote.
+   When the check ends as that file requires, look for high-risk items again, now in the whole diff. Write
+   the risk line in the note, with every item that the interview named or that the diff touches: the agreed
+   ones, the tested ones, and item 6 count too. So does one that you are not sure about. If one from 1 to 5
+   was not discussed, the rule about interruptions applies as well. Close the line like a task's: the reviewer
+   sees only commits.
+5. **Review,** as below, if that risk line has any item or the person asked for a reviewer. With
+   `Risk: none`, close the review's line with `Note: not needed, Risk: none`, and go on.
+6. **Deliver.** If there was a review, close its line with its result. Then read [deliver.md](deliver.md). For
+   this route:
    - the description also has the result of each requirement, the standards apart, and what is not verified;
+   - without a review, the description says that no reviewer ran it, and why. Each requirement is then "tested
+     by the author", with its test, and never "passed". An amount of data that only a mock returned is "not
+     verified";
    - the question, or your last message when there is nothing to publish, also lists the decisions that you
      took alone, with their reasons, the reviewer's advice, and the tasks that you propose;
-   - a change that the person asks for there goes in the document first, in their words. It is "not
+   - a change that the person asks for there goes in the document first, in their words. If there was no
+     review, look at its risk as in step 4: an item brings the review. If there was one, the change is "not
      verified" unless a reviewer runs it.
 
 ## The feature document
