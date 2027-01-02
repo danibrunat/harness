@@ -6,8 +6,9 @@ way. [How to stay current](research/harness-trends.md#how-to-stay-current) says 
 Where the evidence says "pilot", we saw the failure in our own runs: three with `/ruta`, on OpenCode with
 GLM-5.3 ([results](https://github.com/danibrunat/harness/issues/17)). Where it says "measurement", we saw it in
 the two runs of the medium route, with the same tool and model
-([results](https://github.com/danibrunat/harness/issues/10#issuecomment-8223504037)). Where it says "outside", it
-comes from [Where agent harnesses are going](research/harness-trends.md), with the limits stated there.
+([results](https://github.com/danibrunat/harness/issues/10#issuecomment-8223504037)). "Second measurement" is
+the three runs of the medium route with Sonnet 5.6 in Claude Code. Where it says "outside", it comes from
+[Where agent harnesses are going](research/harness-trends.md), with the limits stated there.
 
 | Rule | Failure it prevents | Evidence |
 | --- | --- | --- |
@@ -21,6 +22,7 @@ comes from [Where agent harnesses are going](research/harness-trends.md), with t
 | Ask in rounds, each question with a recommended answer | The person waits once for each question, or has to work out each answer | No observed failure yet |
 | Discuss in the interview every high-risk item already seen: what could go wrong, how someone would notice, and how to undo it | The work stops later for a risk that the agent knew from the start | No observed failure yet |
 | Ask about access and personal data even when the code suggests an answer, and with a concrete case | The agent takes the answer from the code, and the person learns about it in a long text | Measurement: each of the two runs settled one of the two by itself |
+| Ask what the person will see or receive, also when an existing screen or format is reused. The summary never holds such a choice that was not asked | The person has to correct the summary, or approves it without seeing what was decided for them | Second measurement: two of three runs reused an existing format without asking. One of them listed it as settled without asking, which the rule allowed |
 | Put what is delicate first in the summary, in a short part on its own | The person approves a summary without seeing the decision that they would have changed | Measurement: two of two runs, one in the text above the questions and one near the end of the summary |
 | Find the limits of every service that the data goes through, and pass an amount only against something that applies them | A result leaves data out, and the review says that it is complete | Measurement: two of two runs. In one, the person had said the amount, and the reviewer passed it with a mock that had no limit |
 | Settle permissions, failures, the amount of data, and the pattern to follow, when they apply | The agent guesses them, and the code is unsafe or does not match the project | Pilot: a later review found a paged read without a fixed order in a plain run, although the request asked for it, and two mistakes about access in runs with `/ruta`: a page that blocks one role instead of allowing the right ones, and a visitor sent to the wrong page |

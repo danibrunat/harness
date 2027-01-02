@@ -16,6 +16,9 @@ files, no branch, no code.
    - **Access and personal data:** who may do this, what everybody else gets, and which personal data is
      shown, stored, or sent out. Only the request or a written rule answers this. When the code suggests an
      answer, that is your recommendation, and you still ask.
+   - **What the person sees or receives:** the fields, the order, the texts, and the format of everything new
+     or changed. Reusing an existing screen or format decides this too, so ask, and name what it shows and
+     what it leaves out. Labels and other small texts go together in one question, with your proposals.
    - **Failures:** what happens when a step or a service fails, halfway included.
    - **Amount of data:** how much is expected, and what happens past that: limits, pages, and their order.
      Find the limit of every service that the data goes through, its default one included. Code that sets no
@@ -24,18 +27,18 @@ files, no branch, no code.
    - **Each high-risk item:** what could go wrong, how someone would notice, and how to undo it. When nothing
      else is open, the interview covers only this.
 
-   A choice that is easy to undo and that the person would not notice is yours: leave it for the work. They
-   notice what they see or receive, such as fields, texts, and formats.
+   A choice that is easy to undo and that the person would not notice is yours: leave it for the work.
 3. **Ask in rounds.** One message holds every question that can be answered now, numbered, each with your
    recommended answer and its reason, worded so that a yes accepts it. Ask about access, personal data, and
    failures with a concrete case: "Someone without permission opens this address. What do they see?" A
    question that depends on an open answer waits for the next round. Then stop and wait. If an answer
    contradicts the code or the glossary, show it and ask again. If the person does not know, take your
    recommendation and say so in the summary.
-4. **Confirm.** When nothing is open, show what you both understood, in this order:
+4. **Confirm.** When nothing is open, show what you both understood. If you are about to write a
+   choice that the person would notice, that the request does not settle, and that you never asked, go back
+   to step 3 and ask it. Use this order:
    - **Look at this first,** a short part on its own: who gets access and who does not, which personal data
-     is shown, stored, or sent out, each high-risk item, and what you settled without asking that the person
-     would notice;
+     is shown, stored, or sent out, and each high-risk item;
    - the requirements, with the person's exact texts and examples, and what stays out;
    - the private details that you will replace in the feature document, if there are any;
    - what will be tested and where, updated from the route question, and the tasks in order;
