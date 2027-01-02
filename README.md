@@ -43,10 +43,11 @@ It is for a task within one repository that has something open, or a high risk.
    requirements, the tasks, and a log. Then it builds test first. It stops only for a high risk that you did
    not discuss, a fact that contradicts what you agreed, or a third correction round that did not fix
    everything.
-3. **Review.** With the checks green, a reviewer with a clean context runs each requirement in a disposable
-   copy and tries to break it. In a tool without subagents, the same agent does it, and the request says so.
-4. **Delivery.** You see the result of each requirement and the decisions that the agent took alone. Nothing
-   is published without your yes.
+3. **Review, when there is a high risk.** The agent looks for it before the work and again in the finished
+   change. With the checks green, a reviewer with a clean context runs each requirement in a disposable copy
+   and tries to break it. In a tool without subagents, the same agent does it, and the request says so.
+4. **Delivery.** You see the result of each requirement, whether a reviewer ran it, and the decisions that the
+   agent took alone. Nothing is published without your yes.
 
 ### Recommended: add Engram
 
@@ -117,10 +118,10 @@ A small task — the change is understood and low risk — goes to the plain age
 that is what the [pilot](https://github.com/danibrunat/harness/issues/17) concluded. For any other
 task, the harness suggests a route and you choose:
 
-| Route  | When                                                                     | Flow                                          |
-| ------ | ------------------------------------------------------------------------ | --------------------------------------------- |
-| Medium | Something is still open, or there is a high risk, within one repository  | Interview, feature document, TDD, code review |
-| Large  | It crosses repositories or splits into parallel tickets                  | Interview, spec, tickets, TDD, code review    |
+| Route  | When                                                                     | Flow                                                              |
+| ------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| Medium | Something is still open, or there is a high risk, within one repository  | Interview, feature document, TDD, code review if the risk is high |
+| Large  | It crosses repositories or splits into parallel tickets                  | Interview, spec, tickets, TDD, code review                        |
 
 ## Project settings (optional)
 
@@ -165,7 +166,8 @@ Models improve, so a harness should get smaller over time, not larger. Four rule
 
 - **Less fixed context.** Always-loaded text is paid for on every turn.
 - **One agent by default.** A second one needs a named reason.
-- **Review by running.** Tests go first, then each requirement is checked against real behavior.
+- **Review by running.** Tests go first, then, when the risk is high, a reviewer runs each
+  requirement against real behavior.
 - **Every rule can expire.** At each major model release, compare against the bare agent and remove
   what no longer helps. [The rules of `/ruta`](docs/rules.md) lists the failure that each one prevents.
 
