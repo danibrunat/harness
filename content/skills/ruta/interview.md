@@ -44,12 +44,19 @@ files, no branch, no code.
 
    Word each question so that a yes accepts the recommendation. Ask about access, personal data, and
    failures with a concrete case: "Someone without permission opens this address. What do they see?" A
-   question that depends on an open answer waits for the next round. Then stop and wait. If an answer
-   contradicts the code or the glossary, show it and ask again. If the person does not know, take your
-   recommendation and say so in the summary.
-4. **Confirm.** When nothing is open, show what you both understood. If you are about to write a
-   choice that the person would notice, that the request does not settle, and that you never asked, go back
-   to step 3 and ask it. Use this order:
+   question that depends on an open answer waits for the next round, where the numbers go on from the last
+   one. Then stop and wait. If an answer contradicts the code or the glossary, show it and ask again. If the
+   person does not know, take your recommendation and say so in the summary.
+4. **Confirm.** When nothing is open, show what you both understood. End each point about access, personal
+   data, a high-risk item, a requirement, or another decision with its source, in the person's language:
+   - `(request)`: their words settle it;
+   - `(Q3)`: that question asked about this very point, and they answered it or left it to you;
+   - `(project: <file>)`: that file settles it. For access, personal data, and what the person sees or
+     receives, only a written rule counts, not what the code does today;
+   - `(decided alone)`: none of the others.
+
+   Before you show it, look at each point decided alone: if the person would notice it, go back to step 3 and
+   ask it. Use this order:
    - **Look at this first,** a short part on its own: who gets access and who does not, which personal data
      is shown, stored, or sent out, and each high-risk item;
    - the requirements, with the person's exact texts and examples, and what stays out;
