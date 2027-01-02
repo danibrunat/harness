@@ -19,6 +19,9 @@ files, no branch, no code.
    - **What the person sees or receives:** the fields, the order, the texts, and the format of everything new
      or changed. Reusing an existing screen or format decides this too, so ask, and name what it shows and
      what it leaves out. Labels and other small texts go together in one question, with your proposals.
+   - **What goes in and what stays out:** which records count, and which do not: past, closed, deleted, or
+     incomplete ones, and where a period starts and ends. Taking everything is a choice too, so ask, and name
+     what it would bring in.
    - **Failures:** what happens when a step or a service fails, halfway included.
    - **Amount of data:** how much is expected, and what happens past that: limits, pages, and their order.
      Find the limit of every service that the data goes through, its default one included. Code that sets no
@@ -59,10 +62,11 @@ files, no branch, no code.
    ask it. Use this order:
    - **Look at this first,** a short part on its own: who gets access and who does not, which personal data
      is shown, stored, or sent out, and each high-risk item;
+   - **What you decided alone,** right after it, in a part of its own, also when it is small;
    - the requirements, with the person's exact texts and examples, and what stays out;
    - the private details that you will replace in the feature document, if there are any;
    - what will be tested and where, updated from the route question, and the tasks in order;
-   - the other decisions, and then the new terms and the lasting decisions.
+   - any other decision, and then the new terms and the lasting decisions.
 
    Say what a yes does: you create a branch, and work and commit on this machine without more questions. Name
    the three reasons to stop, which the command lists under "Without interruptions". You ask again before
